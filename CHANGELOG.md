@@ -7,6 +7,18 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ---
 
+## [1.7.0] - 2026-11-29
+
+### 🚀 Adicionado (Sovereign AI Engine & Universal MoE)
+- **Universal MoE & Dense Inference Engine (CPU AVX2 + Vulkan GPU)**:
+  - Suporte nativo a arquiteturas Dense, Hybrid e Mixture-of-Experts (até 256 experts, `top_k` configurável, Shared Experts, `q_norm`/`k_norm`, RoPE parcial e biases QKV/O).
+  - Auto-configuração de modelos `.kzm` via metadados canônicos e quantização MoE-safe com suporte a `BF16`, `F16`, `Q8`, `Q4` e `KZQ4S`.
+  - Tokenizador universal com suporte a ByteLevel BPE e `Metaspace` / SentencePiece.
+- **Compilador Kaz Soberano (`build`)**:
+  - Novo subcomando `build <arquivo.kaz> [-o saida]` integrado ao compilador self-hosted para geração direta de binários nativos x86-64.
+
+---
+
 ## [1.5.0] - 2026-10-20
 
 ### 🚀 Adicionado & Concluído (Milestone 5 - Compilador Nativo Self-Hosted Completo & Ponto Fixo AOT)
