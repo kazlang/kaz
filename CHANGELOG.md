@@ -1,21 +1,21 @@
 # Changelog 🦅
 
-Todas as mudanças notáveis no projeto **Kaz** serão documentadas neste arquivo.
+All notable changes to the **Kaz** project will be documented in this file.
 
-O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
-e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
 ## [1.7.0] - 2026-11-29
 
-### 🚀 Adicionado (Sovereign AI Engine & Universal MoE)
+### 🚀 Added (Sovereign AI Engine & Universal MoE)
 - **Universal MoE & Dense Inference Engine (CPU AVX2 + Vulkan GPU)**:
-  - Suporte nativo a arquiteturas Dense, Hybrid e Mixture-of-Experts (até 256 experts, `top_k` configurável, Shared Experts, `q_norm`/`k_norm`, RoPE parcial e biases QKV/O).
-  - Auto-configuração de modelos `.kzm` via metadados canônicos e quantização MoE-safe com suporte a `BF16`, `F16`, `Q8`, `Q4` e `KZQ4S`.
-  - Tokenizador universal com suporte a ByteLevel BPE e `Metaspace` / SentencePiece.
-- **Compilador Kaz Soberano (`build`)**:
-  - Novo subcomando `build <arquivo.kaz> [-o saida]` integrado ao compilador self-hosted para geração direta de binários nativos x86-64.
+  - Native support for Dense, Hybrid, and Mixture-of-Experts architectures (up to 256 experts, configurable `top_k`, Shared Experts, `q_norm`/`k_norm`, partial RoPE, and QKV/O biases).
+  - Automatic `.kzm` model configuration via canonical metadata and MoE-safe quantization supporting `BF16`, `F16`, `Q8`, `Q4`, and `KZQ4S`.
+  - Universal tokenizer supporting ByteLevel BPE and `Metaspace` / SentencePiece.
+- **Sovereign Kaz Compiler (`build`)**:
+  - New `build <file.kaz> [-o output]` subcommand integrated into the self-hosted compiler for direct native x86-64 binary generation.
 
 ---
 
