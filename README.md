@@ -8,7 +8,7 @@
 <p align="center">
     <a href="https://github.com/kazlang/kaz/releases/tag/v1.7.0-stable"><img src="https://img.shields.io/badge/version-1.7.0--stable-purple.svg" alt="Version"></a>
     <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-v1.7.0--stable-informational.svg" alt="Changelog"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-Proprietary-red.svg" alt="License: Proprietary"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-KSL--1.0%20(Proprietary)-red.svg" alt="License: KSL-1.0 (Proprietary)"></a>
     <img src="https://img.shields.io/badge/platforms-Linux%20x86__64%20%7C%20Windows%20x64-blue.svg" alt="Platforms">
     <img src="https://img.shields.io/badge/compiler-Self--Hosted%20AOT%20x86--64-brightgreen.svg" alt="Self-Hosted AOT">
 </p>
@@ -26,7 +26,7 @@
 
 **Kaz** is an independent, strongly-typed, compiled systems programming language built around a **100% self-hosted native x86-64 AOT compiler** targeting **Linux x86-64** and **Windows x64**, with deterministic **zero-GC Slab ARC memory management**, a complete batteries-included standard library, a native Language Server (`kaz-lsp`), and a compact cross-vendor **CPU AVX2 + Vulkan GPU AI inference engine** (`kaz_ai`, `.kzm`) with zero CUDA or Python dependencies.
 
-> 🔒 **Proprietary License & Intellectual Property:** Closed-source proprietary software. All rights reserved © 2026 Armando Soares. See [LICENSE](LICENSE) for full terms. This public repository distributes official installers, IDE support, and technical documentation; binary release artifacts are published under [GitHub Releases](https://github.com/kazlang/kaz/releases).
+> 🔒 **Kaz Software License 1.0 (`KSL-1.0`):** Closed-source proprietary software, free to download and use to build personal or commercial applications (you own 100% of your compiled output). Redistribution, modification, or reverse engineering of the Kaz toolchain is prohibited without written authorization. See [LICENSE](LICENSE) for full terms. Binary release artifacts are published under [GitHub Releases](https://github.com/kazlang/kaz/releases).
 
 ---
 

@@ -8,7 +8,7 @@
 <p align="center">
     <a href="https://github.com/kazlang/kaz/releases/tag/v1.7.0-stable"><img src="https://img.shields.io/badge/versão-1.7.0--stable-purple.svg" alt="Versão"></a>
     <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-v1.7.0--stable-informational.svg" alt="Changelog"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/Licença-Proprietária-red.svg" alt="Licença Proprietária"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/Licença-KSL--1.0%20(Proprietária)-red.svg" alt="Licença: KSL-1.0 (Proprietária)"></a>
     <img src="https://img.shields.io/badge/plataformas-Linux%20x86__64%20%7C%20Windows%20x64-blue.svg" alt="Plataformas">
     <img src="https://img.shields.io/badge/compilador-Self--Hosted%20AOT%20x86--64-brightgreen.svg" alt="Self-Hosted AOT">
 </p>
@@ -26,7 +26,7 @@
 
 **Kaz** é uma linguagem de programação compilada, fortemente tipada e independente, construída sobre um **compilador AOT nativo x86-64 100% self-hosted** para **Linux x86-64** e **Windows x64**, com gerenciamento de memória **Slab ARC determinístico sem GC**, biblioteca padrão completa, servidor de linguagem nativo (`kaz-lsp`) e motor compacto de inferência de IA em **CPU AVX2 + GPU Vulkan** (`kaz_ai`, formato `.kzm`) sem CUDA nem Python.
 
-> 🔒 **Licença Proprietária e Propriedade Intelectual:** Software proprietário de código fechado. Todos os direitos reservados © 2026 Armando Soares. Consulte [LICENSE](LICENSE) para os termos completos. Este repositório público distribui os instaladores oficiais, o suporte de IDE e a documentação técnica; os pacotes binários de cada versão ficam em [GitHub Releases](https://github.com/kazlang/kaz/releases).
+> 🔒 **Licença de Software Kaz 1.0 (`KSL-1.0`):** Software proprietário de código fechado, gratuito para baixar e desenvolver aplicações pessoais ou comerciais (você é 100% dono dos executáveis que compila). Redistribuição, modificação ou engenharia reversa da toolchain Kaz são proibidas sem autorização escrita. Consulte [LICENSE](LICENSE) para os termos completos. Os pacotes binários ficam em [GitHub Releases](https://github.com/kazlang/kaz/releases).
 
 ---
 
