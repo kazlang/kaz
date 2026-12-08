@@ -1,143 +1,149 @@
-# ============================================================================
-#   Instalador Oficial da Linguagem Kaz para Windows
-#   Propriedade Intelectual (c) 2026 Armando Soares
-# ============================================================================
-
+﻿# ==============================================================================
+#   Kaz Programming Language v1.7.0-stable — Official Windows x64 Installer
+#   Copyright (c) 2026 Armando Soares. All rights reserved.
+# ==============================================================================
 $ErrorActionPreference = "Stop"
 
+$KazVersion = "1.7.0-stable"
+$ZipName    = "kaz-1.7.0-windows-x86_64.zip"
+$InstallRoot = Join-Path $env:USERPROFILE ".kaz"
+$BinDir      = Join-Path $InstallRoot "bin"
+$LibDir      = Join-Path $InstallRoot "lib"
+$StdlibDir   = Join-Path $InstallRoot "stdlib"
+
 Write-Host "========================================================" -ForegroundColor Cyan
-Write-Host "     Instalador Oficial da Linguagem Kaz                " -ForegroundColor Cyan
-Write-Host "                 Versao 1.5.0                           " -ForegroundColor Cyan
+Write-Host "     Kaz Programming Language — Official Installer      " -ForegroundColor Cyan
+Write-Host "                 Version $KazVersion                    " -ForegroundColor Cyan
 Write-Host "========================================================" -ForegroundColor Cyan
 Write-Host ""
 
-# 1. Localizar o script e o executavel
 $scriptDir = $PSScriptRoot
 if (-not $scriptDir -and $MyInvocation.MyCommand.Path) {
     $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 }
-if (-not $scriptDir) { $scriptDir = (Get-Location).Path }
 
-$kazExe = $null
+$tmpDir  = $null
+$pkgRoot = $null
 
-$candidates = @(
-    (Join-Path $scriptDir "bin\kaz.exe"),
-    (Join-Path $scriptDir "kaz.exe")
-)
+try {
+    if ($scriptDir -and (Test-Path (Join-Path $scriptDir "bin\kaz.exe"))) {
+        $pkgRoot = $scriptDir
+        Write-Host "Local release archive detected: $pkgRoot" -ForegroundColor Gray
+    } else {
+        $tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("kaz_install_" + [System.Guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
+        $zipPath = Join-Path $tmpDir $ZipName
 
-foreach ($c in $candidates) {
-    if (Test-Path $c) {
-        $kazExe = $c
-        break
+        $urls = @(
+            "https://github.com/kazlang/kaz/releases/download/v$KazVersion/$ZipName",
+            "https://github.com/kazlang/kaz/releases/latest/download/$ZipName",
+            "https://kazlang.xyz/$ZipName"
+        )
+
+        $downloaded = $false
+        foreach ($url in $urls) {
+            try {
+                Write-Host "Downloading $ZipName from $url..." -ForegroundColor White
+                Invoke-WebRequest -Uri $url -OutFile $zipPath -UseBasicParsing
+                $downloaded = $true
+                break
+            } catch {
+                Write-Host "  Mirror unavailable, trying next..." -ForegroundColor DarkYellow
+            }
+        }
+
+        if (-not $downloaded) {
+            throw "Failed to download $ZipName. Download manually from https://github.com/kazlang/kaz/releases"
+        }
+
+        Expand-Archive -Path $zipPath -DestinationPath $tmpDir -Force
+        $foundExe = Get-ChildItem -Path $tmpDir -Recurse -Filter "kaz.exe" | Where-Object { $_.Directory.Name -eq "bin" } | Select-Object -First 1
+        if (-not $foundExe) {
+            throw "Extracted archive does not contain bin\kaz.exe."
+        }
+        $pkgRoot = Split-Path -Parent $foundExe.Directory.FullName
     }
-}
 
-# Se nao encontrou binario pre-compilado e existe Cargo.toml (ambiente de desenvolvimento), compila
-if (-not $kazExe) {
-    $cargoToml = Join-Path $scriptDir "Cargo.toml"
-    if (Test-Path $cargoToml) {
-        Write-Host "Ambiente com código-fonte detectado. Verificando compilação via cargo..." -ForegroundColor Yellow
-        if (Get-Command cargo -ErrorAction SilentlyContinue) {
-            Push-Location $scriptDir
-            cargo build --release
-            Pop-Location
-            $releaseExe = Join-Path $scriptDir "target\release\kaz.exe"
-            if (Test-Path $releaseExe) {
-                $kazExe = $releaseExe
+    # Stop running processes before overwriting
+    foreach ($proc in @("kaz", "kaz-lsp", "kaz_ai")) {
+        Get-Process -Name $proc -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    }
+
+    New-Item -ItemType Directory -Path $BinDir, $LibDir, $StdlibDir -Force | Out-Null
+
+    foreach ($exe in @("kaz.exe", "kaz_ai.exe", "kaz-lsp.exe")) {
+        $src = Join-Path $pkgRoot "bin\$exe"
+        if (Test-Path $src) {
+            Copy-Item -Path $src -Destination (Join-Path $BinDir $exe) -Force
+            Write-Host "OK: Installed $BinDir\$exe" -ForegroundColor Green
+        }
+    }
+
+    foreach ($lib in @("libkazrt_core.a", "libkazrt_ai.a", "libkazrt_db.a")) {
+        $src = Join-Path $pkgRoot "lib\$lib"
+        if (Test-Path $src) {
+            Copy-Item -Path $src -Destination (Join-Path $LibDir $lib) -Force
+            Write-Host "OK: Installed $LibDir\$lib" -ForegroundColor Green
+        }
+    }
+
+    $srcStdlib = Join-Path $pkgRoot "stdlib"
+    if (Test-Path $srcStdlib) {
+        if (Test-Path $StdlibDir) { Remove-Item -Path $StdlibDir -Recurse -Force }
+        Copy-Item -Path $srcStdlib -Destination $StdlibDir -Recurse -Force
+        Write-Host "OK: Installed stdlib in $StdlibDir" -ForegroundColor Green
+    }
+
+    # Configure User KAZ_HOME and PATH permanently
+    [Environment]::SetEnvironmentVariable("KAZ_HOME", $InstallRoot, [EnvironmentVariableTarget]::User)
+    $env:KAZ_HOME = $InstallRoot
+
+    $userPath = [Environment]::GetEnvironmentVariable("Path", [EnvironmentVariableTarget]::User)
+    if (-not $userPath) { $userPath = "" }
+    $parts = $userPath.Split(';', [System.StringSplitOptions]::RemoveEmptyEntries) | Where-Object {
+        $p = $_.TrimEnd('\', '/')
+        $p -ne $BinDir -and $p -ne $InstallRoot
+    }
+    $newPath = ($parts + $BinDir) -join ';'
+    [Environment]::SetEnvironmentVariable("Path", $newPath, [EnvironmentVariableTarget]::User)
+    $env:Path = "$BinDir;$env:Path"
+    Write-Host "OK: Configured KAZ_HOME and User PATH." -ForegroundColor Green
+
+    # Install VS Code / Lumina IDE extension if present
+    $extSrc = Join-Path $pkgRoot "editors\vscode"
+    if (-not (Test-Path $extSrc) -and $scriptDir) {
+        $extSrc = Join-Path $scriptDir "editors\vscode"
+    }
+    if (Test-Path $extSrc) {
+        $ideTargets = @(
+            (Join-Path $env:USERPROFILE ".vscode\extensions\kaz-language"),
+            (Join-Path $env:USERPROFILE ".vscode-insiders\extensions\kaz-language"),
+            (Join-Path $env:USERPROFILE ".lumina-editor\extensions\kaz-language"),
+            (Join-Path $env:USERPROFILE ".lumina-editor-dev\extensions\kaz-language")
+        )
+        foreach ($ide in $ideTargets) {
+            $rootEditor = Split-Path -Parent (Split-Path -Parent $ide)
+            if (Test-Path $rootEditor) {
+                if (Test-Path $ide) { Remove-Item -Path $ide -Recurse -Force }
+                New-Item -ItemType Directory -Path $ide -Force | Out-Null
+                Copy-Item -Path (Join-Path $extSrc "*") -Destination $ide -Recurse -Force
+                Write-Host "OK: IDE extension installed in $ide" -ForegroundColor Green
             }
         }
     }
-}
 
-if (-not $kazExe) {
-    $targetCandidates = @(
-        (Join-Path $scriptDir "target\release\kaz.exe"),
-        (Join-Path $scriptDir "target\debug\kaz.exe")
-    )
-    foreach ($c in $targetCandidates) {
-        if (Test-Path $c) {
-            $kazExe = $c
-            break
-        }
+    Write-Host ""
+    Write-Host "Verifying installation..." -ForegroundColor White
+    $ver = & (Join-Path $BinDir "kaz.exe") --version
+    Write-Host "OK: $ver" -ForegroundColor Green
+
+    Write-Host ""
+    Write-Host "========================================================" -ForegroundColor Green
+    Write-Host "  Kaz $KazVersion installed successfully!" -ForegroundColor Green
+    Write-Host "  Restart your terminal and run: kaz --help" -ForegroundColor White
+    Write-Host "========================================================" -ForegroundColor Green
+} finally {
+    if ($tmpDir -and (Test-Path $tmpDir)) {
+        Remove-Item -Path $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
-
-if (-not $kazExe -or -not (Test-Path $kazExe)) {
-    Write-Host "ERRO: O executavel 'bin\kaz.exe' nao foi encontrado nesta pasta." -ForegroundColor Red
-    Write-Host "Certifique-se de extrair todos os arquivos do pacote oficial da linguagem Kaz." -ForegroundColor Yellow
-    exit 1
-}
-
-# 2. Definir diretorio de instalacao
-$targetDir = Join-Path $env:LOCALAPPDATA "Kaz\bin"
-Write-Host "Instalando em: $targetDir ..." -ForegroundColor White
-
-if (-not (Test-Path $targetDir)) {
-    New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
-}
-
-# 3. Encerrar processo kaz caso esteja em execucao para permitir sobreescrita
-try {
-    $runningProcesses = Get-Process kaz -ErrorAction SilentlyContinue
-    if ($runningProcesses) {
-        Write-Host "Encerrando processo kaz ativo para atualizacao..." -ForegroundColor Yellow
-        $runningProcesses | Stop-Process -Force -ErrorAction SilentlyContinue
-        Start-Sleep -Milliseconds 300
-    }
-} catch {
-    # Ignora caso nao tenha permissao ou processo ja tenha saido
-}
-
-# 4. Copiar executavel
-$installedExe = Join-Path $targetDir "kaz.exe"
-Copy-Item -Path $kazExe -Destination $installedExe -Force
-Write-Host "OK: Executavel copiado para: $installedExe" -ForegroundColor Green
-
-# 5. Configurar PATH do Usuario de forma permanente no Registro
-$userPath = [Environment]::GetEnvironmentVariable("Path", [EnvironmentVariableTarget]::User)
-if (-not $userPath) { $userPath = "" }
-
-$paths = $userPath.Split(';', [System.StringSplitOptions]::RemoveEmptyEntries)
-$cleanPaths = $paths | Where-Object {
-    $p = $_.TrimEnd('\', '/')
-    $p -ne $targetDir -and $p -ne (Join-Path $env:LOCALAPPDATA "Kaz")
-}
-
-Write-Host "Atualizando PATH do Usuario..." -ForegroundColor White
-$newPath = ($cleanPaths + $targetDir) -join ';'
-[Environment]::SetEnvironmentVariable("Path", $newPath, [EnvironmentVariableTarget]::User)
-Write-Host "OK: PATH atualizado permanentemente no Registro do Windows." -ForegroundColor Green
-
-# Atualiza a sessao atual do terminal
-$env:Path = "$env:Path;$targetDir"
-
-# 6. Testar execucao do binario instalado
-Write-Host ""
-Write-Host "Testando instalacao..." -ForegroundColor White
-try {
-    $versionOutput = & $installedExe --version
-    Write-Host "OK: $versionOutput instalado e verificado com sucesso!" -ForegroundColor Green
-} catch {
-    Write-Host "Aviso: Falha ao invocar executavel instalado." -ForegroundColor Yellow
-}
-
-# 7. Instalar Extensao para Lumina IDE & VS Code
-$extInstaller = Join-Path $scriptDir "scripts\install_extension.ps1"
-if (Test-Path $extInstaller) {
-    try {
-        & powershell -NoProfile -ExecutionPolicy Bypass -File $extInstaller
-    } catch {
-        Write-Host "Aviso: Nao foi possivel instalar a extensao automaticamente via script." -ForegroundColor Yellow
-    }
-}
-
-Write-Host ""
-Write-Host "========================================================" -ForegroundColor Cyan
-Write-Host "  Instalacao concluida com sucesso!" -ForegroundColor Green
-Write-Host "  Voce pode abrir qualquer terminal e digitar:" -ForegroundColor White
-Write-Host "    kaz --help" -ForegroundColor Yellow
-Write-Host "    kaz repl" -ForegroundColor Yellow
-Write-Host "    kaz programa.kaz" -ForegroundColor Yellow
-Write-Host "  Lumina IDE e VS Code agora suportam coloracao sintatica Kaz!" -ForegroundColor Cyan
-Write-Host "========================================================" -ForegroundColor Cyan
-Write-Host ""

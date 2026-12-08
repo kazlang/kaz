@@ -1,1049 +1,832 @@
-# O Livro Oficial da Linguagem de Programação Kaz (Edição v1.6.0) 🦅
+# O Livro da Linguagem de Programação Kaz
+### *Guia Oficial Completo e Referência Técnica — Versão 1.7.0 (Self-Hosted x86-64)*
 
-> **O Guia Definitivo e Unificado da Linguagem, Biblioteca Padrão, Compilador AOT Soberano (ELF64 / PE32+) e Motor Nativo de IA (`.kzm`)**
->
-> **Versão:** `1.6.0` (Outubro de 2026)  
-> **Autor & Criador:** Armando Soares ([@armandosds](https://github.com/armandosds))  
-> **Organização:** [Kaz Programming Language (@kazlang)](https://github.com/kazlang)  
-> **Website Oficial:** [https://kazlang.xyz](https://kazlang.xyz)  
-> **English Edition:** [THE_KAZ_BOOK.md](THE_KAZ_BOOK.md)
+> **Autor:** Armando Soares
+> **Toolchain Alvo:** `kaz` (`1.7.0-stable`, self-hosted x86-64) + `kaz-lsp` + `kaz_ai` + bibliotecas de runtime modulares
+> **Arquitetura:** Compilador AOT Nativo Self-Hosted (IR TAC/CFG Tipado → Otimizador → Alocação Linear-Scan de Registradores → AOT System V AMD64 / Win64 + Runtime Nativo Modular)
+> **Licença:** MIT
 
 ---
 
 ## Sumário
 
-1. [Capítulo 1: Filosofia, Visão Geral e Instalação](#capítulo-1-filosofia-visão-geral-e-instalação)
-2. [Capítulo 2: Fundamentos da Linguagem e Sistema de Tipos](#capítulo-2-fundamentos-da-linguagem-e-sistema-de-tipos)
-3. [Capítulo 3: Controle de Fluxo, Funções e Closures](#capítulo-3-controle-de-fluxo-funções-e-closures)
-4. [Capítulo 4: Estruturas de Dados, Structs, Interfaces e Módulos](#capítulo-4-estruturas-de-dados-structs-interfaces-e-módulos)
-5. [Capítulo 5: Tratamento de Erros (`try`/`catch`), Tagged Unions e Pattern Matching](#capítulo-5-tratamento-de-erros-trycatch-tagged-unions-e-pattern-matching)
-6. [Capítulo 6: A Biblioteca Padrão Completa (14 Módulos Nativos)](#capítulo-6-a-biblioteca-padrão-completa-14-módulos-nativos)
-7. [Capítulo 7: Ferramental CLI (`kaz`), Gerenciador de Pacotes e Testes](#capítulo-7-ferramental-cli-kaz-gerenciador-de-pacotes-e-testes)
-8. [Capítulo 8: Arquitetura de Execução — VM Bytecode e Motor Cranelift JIT](#capítulo-8-arquitetura-de-execução--vm-bytecode-e-motor-cranelift-jit)
-9. [Capítulo 9: Compilação AOT Soberana — Emissores Diretos Linux ELF64 e Windows PE32+](#capítulo-9-compilação-aot-soberana--emissores-diretos-linux-elf64-e-windows-pe32)
-10. [Capítulo 10: O Compilador Self-Hosted e a Prova de Ponto Fixo (Stage 3 == Stage 4)](#capítulo-10-o-compilador-self-hosted-e-a-prova-de-ponto-fixo-stage-3--stage-4)
-11. [Capítulo 11: Gerenciamento de Memória — ARC Atômico e Checkpoints de Heap Soberanos](#capítulo-11-gerenciamento-de-memória--arc-atômico-e-checkpoints-de-heap-soberanos)
-12. [Capítulo 12: IA Soberana — Formato Binário `.kzm`, Compilador AOT de 7 Fases e Inferência SIMD AVX2](#capítulo-12-ia-soberana--formato-binário-kzm-compilador-aot-de-7-fases-e-inferência-simd-avx2)
+- [Capítulo 1: Introdução e Filosofia Arquitetural](#capítulo-1-introdução-e-filosofia-arquitetural)
+- [Capítulo 2: Primeiros Passos e Instalação do Ecossistema](#capítulo-2-primeiros-passos-e-instalação-do-ecossistema)
+- [Capítulo 3: Estrutura Léxica, Tipos Primitivos e Variáveis](#capítulo-3-estrutura-léxica-tipos-primitivos-e-variáveis)
+- [Capítulo 4: Operadores, Expressões e Controle de Fluxo](#capítulo-4-operadores-expressões-e-controle-de-fluxo)
+- [Capítulo 5: Funções, Métodos (`impl`), Exceções e `defer`](#capítulo-5-funções-métodos-impl-exceções-e-defer)
+- [Capítulo 6: Tipos Compostos e Algébricos](#capítulo-6-tipos-compostos-e-algébricos)
+- [Capítulo 7: Programação Modular e Configuração de Projeto](#capítulo-7-programação-modular-e-configuração-de-projeto)
+- [Capítulo 8: Referência da Biblioteca Padrão (Stdlib)](#capítulo-8-referência-da-biblioteca-padrão-stdlib)
+- [Capítulo 9: Ferramentas CLI e Testes Unitários Nativos](#capítulo-9-ferramentas-cli-e-testes-unitários-nativos)
+- [Capítulo 10: Compilador AOT Self-Hosted e Soberania de Bootstrap](#capítulo-10-compilador-aot-self-hosted-e-soberania-de-bootstrap)
+- [Capítulo 11: Memória Slab ARC Determinística e Garantias de Segurança](#capítulo-11-memória-slab-arc-determinística-e-garantias-de-segurança)
+- [Capítulo 12: Motor Soberano de IA (`kaz_ai`, `.kzm` e Vulkan Multi-GPU)](#capítulo-12-motor-soberano-de-ia-kaz_ai-kzm-e-vulkan-multi-gpu)
 
 ---
 
-## Capítulo 1: Filosofia, Visão Geral e Instalação
+# Capítulo 1: Introdução e Filosofia Arquitetural
 
-### 1.1 Por que a Linguagem Kaz Existe?
+## 1.1 O que é Kaz?
 
-**Kaz** é uma linguagem de programação moderna, estaticamente tipada e compilada, projetada do zero sobre três pilares inegociáveis:
+**Kaz** é uma linguagem de programação de sistemas e IA, estaticamente tipada, compilada *ahead-of-time* (AOT) e escrita em si mesma (**self-hosted**). Ela combina ergonomia limpa da família C (`function`, `struct`, `enum`, `match`, `map[K, V]`, `try`/`catch`, `defer`) com gerenciamento determinístico por contagem automática de referências (ARC) sobre um alocador slab de 64 KiB e gerador nativo x86-64 seguindo a ABI System V AMD64.
 
-1. **Clareza Expressiva sem Custo de Abstração:** A sintaxe de Kaz é limpa, familiar e explícita. Todo tipo, retorno e fluxo de erro é visível no código-fonte, eliminando conversões implícitas silenciosas.
-2. **Soberania Total de Toolchain:** Diferente de linguagens que dependem de toolchains externos gigantescos (LLVM, GCC, MSVC, GNU `ld` ou `libc`), o compilador nativo **Ahead-of-Time (AOT)** da Kaz é escrito na própria linguagem Kaz e emite código de máquina `x86-64` diretamente para executáveis **Linux ELF64** e **Windows PE32+ (`.exe`)** com zero assemblers ou linkers externos.
-3. **Inferência Nativa de IA de Primeira Classe:** Kaz 1.6.0 incorpora um motor nativo de inferência de Modelos de Linguagem (LLMs) diretamente em seu runtime e biblioteca padrão (`model`), com formato binário proprietário de carregamento zero-RAM via `mmap` (`.kzm`), quantização não-linear em blocos (**KZQ4** / **KZQ8**) e kernels matriciais **AVX2 + FMA3** paralelizados.
+Kaz compila diretamente para executáveis nativos ELF64 (Linux) e PE32+ (Windows x64 via `--target win64`) enxutos (um "Hello, World!" linka em **< 40 KB** via `--gc-sections` no Linux), e já acompanha o Language Server (`kaz-lsp`) e um binário nativo unificado de IA/Vulkan (`kaz_ai`) capaz de rodar LLMs densos e *Mixture-of-Experts* (MoE) quantizados em GPUs NVIDIA, AMD e Intel sem CUDA, ROCm ou Python.
 
-### 1.2 Os Três Motores de Execução da Kaz 1.6.0
+## 1.2 Os Quatro Pilares de Engenharia do Kaz
 
-Um mesmo arquivo-fonte `.kaz` pode ser executado ou compilado por três pipelines complementares:
+1. **Segurança Estática Rigorosa:** Toda variável, campo de struct, variante de enum, cast explícito e caminho de retorno é validado antes da geração de código, emitindo diagnósticos exatos `arquivo:linha:coluna` com marcador `^`.
+2. **Velocidade Nativa em Registradores:** IR tipado em *Three-Address Code* (TAC) + otimizações em CFG (dobramento de constantes, propagação de cópias, DCE, eliminação segura de *bounds checks* em loops e *inlining* de funções folha) com alocação linear-scan em 12 GPRs e 14 registradores XMM.
+3. **Memória Determinística sem GC:** ARC determinístico não-atômico apoiado por alocador slab de 64 KiB com bitmap `O(1)`, arrays *Copy-on-Write*, arenas explícitas e teto ativo de heap (`heap_set_limit`).
+4. **Soberania Self-Hosted e IA Nativa (`kaz`, `kaz_ai`, `kaz-lsp`):** O compilador se autocompila em **~1,4 segundos** com prova matemática de *fixed-point* byte-a-byte (`stage1.asm == stage2.asm`), emitindo zero instruções `syscall` diretas e linkando modularmente contra `libkazrt_core.a` (mais `libkazrt_db.a` para SQLite e `libkazrt_ai.a` somente quando builtins de IA são referenciados).
 
-| Modo de Execução | Comando | Tecnologia Base | Caso de Uso Ideal |
-| :--- | :--- | :--- | :--- |
-| **VM Bytecode** | `kaz run app.kaz --no-jit` | Máquina Virtual de Pilha em Rust + ARC Atômico | Depuração determinística, portabilidade universal e introspecção |
-| **Cranelift JIT** | `kaz run app.kaz` | Compilação Just-In-Time para código de máquina nativo | Desenvolvimento rápido, scripts, servidores web e inferência `.kzm` |
-| **AOT Soberano x86-64** | `kaz build app.kaz --target linux\|windows` | Emissor direto de bytes de máquina ELF64 / PE32+ (Self-Hosted) | Binários estáticos de produção (~10 KB), zero dependências externas |
+## 1.3 Arquitetura Real de Compilação
 
-### 1.3 Instalação Rápida
+Kaz adota o **modelo de pipeline único estilo Go/Zig**: não existe uma segunda VM paralela desatualizada para divergir da linguagem. Comandos como `kaz run` e `kaz test` compilam nativamente pelo mesmo pipeline AOT em uma fração de segundo e executam o binário diretamente:
 
-#### Linux e macOS (Script Oficial)
-```bash
-curl -fsSL https://kazlang.xyz/install.sh | sh
+```text
+Código-Fonte (.kaz)
+  └─> Lexer & Pratt Parser (diagnósticos fail-fast com marcador ^)
+        └─> Loader em Grafo de Módulos (ciclos DFS, kaz.json, visibilidade pub)
+              └─> Analisador Semântico Estático (tipos estritos e match exaustivo)
+                    └─> Lowering para IR Tipado (Three-Address Code + CFG)
+                          └─> Otimizador (dobramento, copy-prop, DCE, BCE, inline folha)
+                                └─> Alocador Linear-Scan de Registradores (12 GPR, 14 XMM)
+                                      └─> Backend x86-64 Nativo (Linux ELF64 e Windows x64)
+                                            └─> Executável Nativo Autônomo + Runtime Modular
+                                                  └─> Executável Nativo Standalone
 ```
 
-#### Windows (PowerShell ou Winget)
-```powershell
-irm https://kazlang.xyz/install.ps1 | iex
-# Ou via Windows Package Manager:
-winget install Kazlang.Kaz
+> **Nota sobre a Arquitetura v1.7.0-stable:** A partir da `v1.7.0-stable`, o Kaz distribui exclusivamente sua toolchain nativa AOT self-hosted (`kaz`, `kaz_ai`, `kaz-lsp`) em Linux x86-64 e Windows x64, sem VM legada nem dependências de linguagens hospedeiras externas.
+
+---
+
+# Capítulo 2: Primeiros Passos e Instalação do Ecossistema
+
+## 2.1 Instalação
+
+### Linux (Pacote Oficial `.tar.gz` ou Repositório)
+
+Pré-requisitos no sistema alvo para montagem e linkagem nativa: `nasm` e `binutils` (`ld`), além de `gcc` caso deseje recompilar o runtime C a partir do código-fonte.
+
+```bash
+# Debian / Ubuntu
+sudo apt install nasm binutils
+
+# Arch / CachyOS
+sudo pacman -S nasm binutils
+
+# Instalar a partir de um pacote extraído ou clone do repositório:
+./install.sh
 ```
 
-#### Compilando a partir do Código-Fonte
+O `install.sh` instala o toolchain soberano completo em `~/.kaz/` (configurável via `KAZ_HOME` ou `--prefix=`):
+
+- `~/.kaz/bin/kaz` (mais symlink `kaz_soberano`) — compilador AOT self-hosted
+- `~/.kaz/bin/kaz_ai` (mais symlink `kaz-ai`) — motor nativo de IA/Vulkan
+- `~/.kaz/bin/kaz-lsp` — Language Server JSON-RPC self-hosted (`1.7.0`)
+- `~/.kaz/lib/libkazrt_core.a`, `libkazrt_ai.a` e `libkazrt_db.a` — runtimes modulares C/ARC, IA/Vulkan e SQLite
+- `~/.kaz/stdlib/` — módulos globais da biblioteca padrão
+
+### Debian / Ubuntu (Pacote `.deb`)
+
 ```bash
-git clone https://github.com/kazlang/kaz.git
-cd kaz
-cargo build --release
-export PATH="$PWD/target/release:$PATH"
+sudo apt install ./dist/kaz_1.7.0_amd64.deb
+```
+
+O pacote `.deb` declara `Depends: nasm, binutils, libc6` e instala em `/usr/local/bin/{kaz,kaz_soberano,kaz_ai,kaz-ai,kaz-lsp}`, `/usr/local/lib/kaz/` e `/usr/local/share/kaz/stdlib/`.
+
+### Windows x64 (`--target win64`)
+
+Binários nativos Windows x64 (`kaz.exe`, `kaz_ai.exe`, `kaz-lsp.exe`) e bibliotecas estáticas (`libkazrt_{core,ai,db}.a`) são gerados nativamente com `kaz build --target win64` (binários nativos PE32+ x86-64 com runtime Win32, Winsock2, BCryptGenRandom CSPRNG e regex Thompson NFA em C puro). No Windows, `install.ps1` / `install.bat` (e o instalador NSIS) padronizam a instalação em `%USERPROFILE%\.kaz\{bin,lib,stdlib}` e configuram `KAZ_HOME` e `PATH`.
+
+## 2.2 Verificando a Instalação
+
+```bash
 kaz --version
+# kaz 1.7.0 (self-hosted x86-64)
+
+kaz-lsp --version
+# kaz-lsp 1.7.0 (self-hosted x86-64)
+
+kaz_ai info --hw
+# {"vulkan_available":true,"vulkan_device":"...","lora_supported":true,"moe_supported":true}
 ```
 
-### 1.4 Seu Primeiro Programa em Kaz
+## 2.3 Seu Primeiro Programa: `Hello, World!` e `runoff()`
 
-Crie um arquivo chamado `ola.kaz`:
+Crie um arquivo chamado `hello.kaz`:
 
 ```kaz
-// ola.kaz — Primeiro programa em Kaz 1.6.0
-string linguagem = "Kaz";
-string versao = "1.6.0";
-
-runoff("Bem-vindo à linguagem " + linguagem + " v" + versao + "! 🦅");
+function main() {
+    string nome = "Kaz";
+    int ano = 2026;
+    runoff("Olá, " + nome + " " + to_string(ano) + "!");
+}
 ```
 
-Execute instantaneamente com o motor JIT ou compile para um executável nativo independente:
+Verifique, execute ou compile de **qualquer pasta** do computador:
 
 ```bash
-# Execução imediata (VM + Cranelift JIT)
-kaz run ola.kaz
+# 1. Apenas checagem sintática e de tipos (sem gerar assembly nem linkar):
+kaz check hello.kaz
 
-# Compilação AOT Soberana para binário estático ELF64 (~10 KB)
-kaz build ola.kaz -o ola
-./ola
+# 2. Compilar em /tmp e executar nativamente:
+kaz run hello.kaz
+
+# 3. Compilar para um executável nativo standalone:
+kaz build hello.kaz -o hello
+./hello
 ```
+
+## 2.4 Suporte a IDEs e Ecossistema
+
+A extensão `editors/vscode/` (`version: 1.7.0`) fornece realce de sintaxe, snippets e cliente LSP CommonJS sem dependências externas (`editors/vscode/extension.js`) conectado ao `kaz-lsp` via JSON-RPC stdio para diagnósticos ao vivo, hover, go-to-definition e formatação via `kaz fmt`. O **Architect-Agentic** detecta automaticamente `~/.kaz/bin/kaz_ai` (e `kaz` no `PATH`) para inspeção de modelos, chat local e servidor HTTP compatível com OpenAI.
 
 ---
 
-## Capítulo 2: Fundamentos da Linguagem e Sistema de Tipos
+# Capítulo 3: Estrutura Léxica, Tipos Primitivos e Variáveis
 
-### 2.1 Declaração de Variáveis e Constantes
+## 3.1 Comentários e Sentenças
 
-Kaz exige que o tipo de toda variável seja declarado explicitamente (ou inferido de forma estrita via `var` a partir do literal inicializador). Uma variável nunca pode mudar de tipo após sua declaração.
+Kaz utiliza comentários estilo C (`//` para linha única e `/* ... */` para blocos), ponto e vírgula `;` ao final das sentenças e chaves `{ ... }` para delimitar escopos léxicos.
 
-```kaz
-// Tipos explícitos (recomendado)
-int contador = 42;
-float pi = 3.141592653589793;
-decimal saldo_bancario = 1500.75d;
-bool ativo = true;
-string nome = "Armando";
+## 3.2 Sistema de Tipos Estático Rigoroso
 
-// Inferência estática estrita via 'var'
-var porta = 8080;          // Inferido estaticamente como 'int'
-var host = "127.0.0.1";    // Inferido estaticamente como 'string'
+Toda expressão e declaração tem tipo conhecido em tempo de compilação e validado estaticamente antes da geração de código:
 
-// Constantes imutáveis em tempo de compilação
-const int MAX_CONEXOES = 1024;
-const string AMBIENTE = "producao";
-```
-
-### 2.2 Tipos Primitivos
-
-| Tipo | Representação Interna | Tamanho | Descrição e Exemplo |
+| Tipo | Tamanho / Armazenamento | Descrição | Exemplo Literal |
 | :--- | :--- | :--- | :--- |
-| `int` | Inteiro com sinal (`i64`) | 64 bits | Aritmética inteira exata: `100`, `-42`, `0` |
-| `float` | Ponto flutuante IEEE 754 (`f64`) | 64 bits | Computação científica e gráfica: `3.14159`, `-0.001` |
-| `decimal` | Ponto fixo de 128 bits (escala $10^8$) | 128 bits | Cálculos financeiros exatos sem erro binário: `19.99d`, `0.1d + 0.2d == 0.3d` |
-| `bool` | Booleano lógico | 8 bits | Valores lógicos `true` e `false` |
-| `string` | Texto UTF-8 imutável (ARC) | Dinâmico | Cadeias de caracteres Unicode: `"Kaz 🦅"` |
-| `bytes` | Buffer binário bruto (`Vec<u8>`) | Dinâmico | Manipulação de arquivos binários, pacotes de rede e pesos de IA |
-| `void` | Ausência de valor | 0 bits | Tipo de retorno de funções que não retornam valor |
+| `bool` | Slot de 64 bits (`0`/`1`) | Valor lógico booleano | `true`, `false` |
+| `i8`, `i16`, `i32`, `i64`, `int` | Inteiros com sinal (`int` = `i64`) | Inteiros de largura fixa com validação de faixa | `-42`, `1024` |
+| `u8`, `u16`, `u32`, `u64` | Inteiros sem sinal | Inteiros não-negativos de largura fixa | `255`, `0` |
+| `f32`, `f64`, `float` | Ponto flutuante IEEE-754 (`float` = `f64`) | Floats escalares em hardware SSE2 (`xmm`) | `3.14159`, `-0.5` |
+| `decimal` | Ponto fixo 64 bits com sinal (escala 10⁴) | Aritmética decimal exata com 4 casas decimais | `19.99m`, `0.075m` |
+| `char` | Codepoint Unicode UTF-8 | Caractere literal único | `'A'`, `'\n'` |
+| `string` | UTF-8 com header de tamanho (ARC / `.rodata`) | Comprimento `O(1)` + terminador `\0` para FFI C | `"Olá"` |
+| `void` | — | Tipo de retorno de procedimentos sem retorno | *(tipo de retorno omitido)* |
 
-> [!IMPORTANT]
-> **Por que o tipo `decimal` é nativo em Kaz?**  
-> Em IEEE 754 (`float`), `0.1 + 0.2` resulta em `0.30000000000000004`. Em Kaz, literais terminados com o sufixo `d` usam aritmética de ponto fixo de 128 bits com 8 casas decimais exatas:
-> ```kaz
-> decimal preco = 0.1d + 0.2d;
-> runoff(preco == 0.3d); // true (exatidão financeira garantida)
-> ```
+## 3.3 Conversões Explícitas (`as`)
 
-### 2.3 Operadores Aritméticos, Relacionais, Lógicos e Bitwise
+Kaz proíbe estreitamentos silenciosos ou operações mistas `int`/`float` implícitas. Use sempre o operador explícito `as`:
 
 ```kaz
-// Aritméticos
-int soma = 10 + 5;       // 15
-int sub  = 10 - 5;       // 5
-int mult = 10 * 5;       // 50
-int div  = 10 / 3;       // 3 (divisão inteira entre ints)
-int mod  = 10 % 3;       // 1 (resto da divisão)
+function main() {
+    int qtd = 42;
+    float razao = (qtd as float) / 4.0;
+    u8 valor_byte = 300.5 as u8;   // trunca para 44
+    i8 byte_sinal = 300.5 as i8;   // trunca para 44
+    int inteiro = razao as int;    // 10
 
-// Atribuição composta e incremento
-soma += 10;
-soma -= 2;
-soma++;
-soma--;
-
-// Relacionais: ==, !=, <, <=, >, >=
-bool maior = (soma > 20);
-
-// Lógicos (com avaliação em curto-circuito): &&, ||, !
-bool autorizado = (maior && ativo) || !bloqueado;
-
-// Bitwise (Operações bit a bit em inteiros de 64 bits)
-int mascara = (1 << 8) | 0xFF;
-int bit_and = mascara & 0x0F;
-int bit_xor = mascara ^ 0xFF;
-int shift_dir = mascara >> 2;
-```
-
-### 2.4 Conversão Explícita de Tipos (Type Casting)
-
-Kaz não realiza coerções numéricas implícitas silenciosas. Use as funções nativas de conversão:
-
-- `int(valor)`: Converte `float`, `decimal`, `string` ou `bool` para `int`.
-- `float(valor)`: Converte `int`, `decimal` ou `string` para `float`.
-- `decimal(valor)`: Converte `int`, `float` ou `string` para `decimal`.
-- `str(valor)`: Converte qualquer valor primitivo ou composto para sua representação textual `string`.
-
-### 2.5 Saída Padrão (`runoff`) e Entrada (`input`)
-
-A palavra-chave nativa `runoff(...)` imprime qualquer expressão na saída padrão seguida de quebra de linha:
-
-```kaz
-runoff("Resultado:", 42);
-string nome_usuario = input("Digite seu nome: ");
-runoff("Olá, " + nome_usuario + "!");
-```
-
----
-
-## Capítulo 3: Controle de Fluxo, Funções e Closures
-
-### 3.1 Condicionais (`if` / `else if` / `else`)
-
-A condição de um bloco `if` deve obrigatoriamente resultar em um `bool` (números ou strings não são avaliados implicitamente como booleanos):
-
-```kaz
-int nota = 85;
-
-if (nota >= 90) {
-    runoff("Conceito A — Excelente");
-} else if (nota >= 70) {
-    runoff("Conceito B — Aprovado");
-} else {
-    runoff("Conceito C — Em recuperação");
+    assert(inteiro == 10, "cast float para int");
+    assert(valor_byte == 44, "cast float para u8");
+    assert(byte_sinal == 44, "cast float para i8");
+    runoff("casts ok:", inteiro, valor_byte);
 }
 ```
 
-### 3.2 Laços de Repetição (`while`, `for`, `for..in`, `break`, `continue`)
+## 3.4 Aritmética Financeira Exata em Ponto Fixo (`decimal`)
+
+Diferente do ponto flutuante binário (`0.1 + 0.2 != 0.3`), Kaz oferece o tipo primitivo **`decimal`** baseado em um **inteiro de 64 bits com sinal e escala fixa 10⁴** (quatro casas decimais) usando o sufixo **`m`**:
 
 ```kaz
-// 1. Laço while clássico
-int n = 5;
-while (n > 0) {
-    runoff("Contagem:", n);
-    n--;
-}
+function main() {
+    decimal preco = 19.99m;
+    decimal qtd = 3.00m;
+    decimal subtotal = preco * qtd;      // 59.9700m
+    decimal desconto = 0.97m;
+    decimal total = subtotal - desconto; // 59.0000m
 
-// 2. Laço for estilo C
-for (int i = 0; i < 10; i++) {
-    if (i % 2 == 0) {
-        continue; // Pula números pares
-    }
-    if (i > 7) {
-        break;    // Interrompe o laço
-    }
-    runoff("Ímpar:", i);
-}
-
-// 3. Laço for..in sobre listas (Arrays)
-string[] linguagens = ["Kaz", "Rust", "C"];
-for (lang in linguagens) {
-    runoff("Linguagem:", lang);
+    assert(total == 59.00m, "matematica decimal exata");
+    assert((total as int) == 59, "decimal para int");
+    runoff("Total:", total);
 }
 ```
 
-### 3.3 Declaração de Funções e Recursão
+## 3.5 Variáveis, Imutabilidade (`const`) e Escopo
 
-Funções são declaradas com a palavra-chave `func`, parâmetros tipados e tipo de retorno explícito após `->`:
-
-```kaz
-func fatorial(int n) -> int {
-    if (n <= 1) {
-        return 1;
-    }
-    return n * fatorial(n - 1);
-}
-
-func saudar(string nome) -> void {
-    runoff("Bem-vindo(a), " + nome + "!");
-}
-
-runoff("5! =", fatorial(5)); // 120
-saudar("Comunidade Kaz");
-```
-
-### 3.4 Funções de Primeira Classe, Lambdas e Closures
-
-Em Kaz, funções são valores de primeira classe: podem ser armazenadas em variáveis, passadas como argumentos e retornadas por outras funções, capturando variáveis do escopo léxico externo (**Closures** via `Upvalue` na VM):
+Variáveis são mutáveis por padrão; use o prefixo `const` para torná-las imutáveis (validado pelo `sema.kaz` contra reatribuição, atribuições compostas e `++`/`--`):
 
 ```kaz
-func criar_multiplicador(int fator) -> any {
-    return func(int valor) -> int {
-        return valor * fator; // Captura 'fator' do escopo externo
-    };
-}
+const int MAX_TENTATIVAS = 3;
 
-var triplicar = criar_multiplicador(3);
-runoff(triplicar(14)); // 42
-```
-
----
-
-## Capítulo 4: Estruturas de Dados, Structs, Interfaces e Módulos
-
-### 4.1 Arrays (Listas Dinâmicas Tipadas)
-
-Arrays em Kaz são homogêneos, redimensionáveis dinamicamente e verificados contra acesso fora dos limites em tempo de execução:
-
-```kaz
-int[] numeros = [10, 20, 30];
-
-// Adicionando elementos ao final
-push(numeros, 40);
-push(numeros, 50);
-
-// Acesso e modificação por índice (base 0)
-runoff("Primeiro:", numeros[0]); // 10
-numeros[1] = 25;
-
-// Tamanho e remoção do último elemento
-runoff("Total de elementos:", len(numeros)); // 5
-int ultimo = pop(numeros);                   // 50
-```
-
-### 4.2 Mapas (Dicionários / Hash Maps)
-
-Mapas associam chaves `string` a valores dinamicamente:
-
-```kaz
-map configuracao = {
-    "host": "0.0.0.0",
-    "porta": 8080,
-    "tls": true
-};
-
-// Leitura e escrita de chaves
-runoff("Servidor em:", configuracao["host"], "porta:", configuracao["porta"]);
-configuracao["workers"] = 8;
-
-// Introspecção de chaves
-if (has_key(configuracao, "tls")) {
-    string[] todas_chaves = keys(configuracao);
-    runoff("Total de chaves:", len(todas_chaves));
-}
-```
-
-### 4.3 `struct` e Métodos Associados (`impl`)
-
-Structs definem tipos compostos com layout de campos estático e métodos associados via blocos `impl`:
-
-```kaz
-struct Vetor3D {
-    float x;
-    float y;
-    float z;
-}
-
-impl Vetor3D {
-    func norma_quadrada(Vetor3D self) -> float {
-        return (self.x * self.x) + (self.y * self.y) + (self.z * self.z);
-    }
-
-    func escalar(Vetor3D self, float k) -> Vetor3D {
-        return Vetor3D {
-            x: self.x * k,
-            y: self.y * k,
-            z: self.z * k
-        };
-    }
-}
-
-Vetor3D v = Vetor3D { x: 1.0, y: 2.0, z: 2.0 };
-runoff("Norma ao quadrado:", v.norma_quadrada()); // 9.0
-```
-
-### 4.4 `interface` e Contratos Polimórficos
-
-Interfaces estabelecem contratos estáticos de métodos que uma `struct` deve implementar:
-
-```kaz
-interface Serializavel {
-    func para_json(any self) -> string;
-}
-```
-
-### 4.5 Sistema de Módulos (`import` / `export`)
-
-Kaz resolve módulos de forma determinística com cache de AST e detecção de dependências cíclicas:
-
-```kaz
-// Em matematica/geometria.kaz
-export func area_circulo(float raio) -> float {
-    return 3.141592653589793 * raio * raio;
-}
-
-// Em main.kaz
-import "matematica/geometria.kaz";
-import "math";   // Módulo nativo da Biblioteca Padrão
-import "crypto"; // Módulo nativo de criptografia
-
-runoff("Área:", area_circulo(5.0));
-```
-
----
-
-## Capítulo 5: Tratamento de Erros (`try`/`catch`), Tagged Unions e Pattern Matching
-
-### 5.1 Tratamento Estruturado de Exceções (`try` / `catch` / `throw`)
-
-Kaz possui suporte nativo a **stack unwinding** (desempilhamento seguro de frames de execução) tanto para erros internos da VM (como divisão por zero ou falha de I/O) quanto para exceções lançadas pelo desenvolvedor com `throw`:
-
-```kaz
-func transferir_fundos(decimal saldo, decimal valor) -> decimal {
-    if (valor <= 0.0d) {
-        throw "O valor da transferência deve ser positivo.";
-    }
-    if (valor > saldo) {
-        throw "Saldo insuficiente para realizar a operação.";
-    }
-    return saldo - valor;
-}
-
-try {
-    decimal novo_saldo = transferir_fundos(100.00d, 250.00d);
-    runoff("Novo saldo:", novo_saldo);
-} catch (erro) {
-    runoff("[ALERTA DE TRANSAÇÃO] Operação abortada:", erro);
-}
-```
-
-Quando uma instrução `throw` (ou falha de runtime) ocorre:
-1. O runtime consulta a pilha de handlers `TryFrame` registrados pelo opcode `OpSetupTry`.
-2. A pilha de chamadas (`CallFrame`) e a pilha de valores são restauradas instantaneamente para a profundidade exata do bloco `try`, liberando referências ARC intermediárias sem vazamento de memória.
-3. A mensagem de erro é injetada na variável do bloco `catch (erro)` e a execução prossegue com segurança.
-
-### 5.2 Enumerações e Tagged Unions (`enum`)
-
-Além de enumerações simples, Kaz suporta **Tipos Algébricos de Dados (Tagged Unions)** — enums cujas variantes podem carregar payloads tipados:
-
-```kaz
-enum ResultadoHttp {
-    Sucesso(int, string),
-    Redirecionamento(string),
-    ErroConexao(string),
-    Timeout
-}
-```
-
-### 5.3 Pattern Matching Exaustivo (`match`)
-
-A construção `match` permite desestruturar valores primitivos, enums e Tagged Unions com clareza total:
-
-```kaz
-func processar_resposta(ResultadoHttp resp) -> void {
-    match (resp) {
-        ResultadoHttp::Sucesso(status, corpo) => {
-            runoff("HTTP", status, "-> Recebido:", len(corpo), "bytes");
-        },
-        ResultadoHttp::Redirecionamento(nova_url) => {
-            runoff("Redirecionando para:", nova_url);
-        },
-        ResultadoHttp::ErroConexao(motivo) => {
-            runoff("Falha de rede:", motivo);
-        },
-        ResultadoHttp::Timeout => {
-            runoff("A requisição excedeu o tempo limite.");
-        }
-    }
+function main() {
+    int tentativas = 0;
+    tentativas = tentativas + 1;
+    assert(tentativas == 1 && MAX_TENTATIVAS == 3, "const e mutaveis");
+    runoff("tentativas:", tentativas, "max:", MAX_TENTATIVAS);
 }
 ```
 
 ---
 
-## Capítulo 6: A Biblioteca Padrão Completa (14 Módulos Nativos)
+# Capítulo 4: Operadores, Expressões e Controle de Fluxo
 
-A Biblioteca Padrão da Kaz 1.6.0 é compilada diretamente no binário da linguagem em Rust de alta performance, oferecendo **14 módulos nativos** prontos para uso sem instalar pacotes externos.
+## 4.1 Operadores Aritméticos, Bitwise, Compostos e Curto-Circuito
 
-### 6.1 Funções Globais (Core Prelude — Sempre Disponíveis)
-
-| Função | Assinatura | Descrição |
-| :--- | :--- | :--- |
-| `runoff(...)` | `(any...) -> void` | Imprime um ou mais valores no `stdout` com quebra de linha |
-| `input(prompt)` | `(string) -> string` | Exibe `prompt` e lê uma linha do `stdin` |
-| `len(colecao)` | `(string\|array\|map\|bytes) -> int` | Retorna o comprimento de strings, arrays, mapas ou buffers |
-| `push(arr, item)` | `(T[], T) -> void` | Insere `item` no final do array `arr` |
-| `pop(arr)` | `(T[]) -> T` | Remove e retorna o último elemento do array `arr` |
-| `keys(mapa)` | `(map) -> string[]` | Retorna uma lista com todas as chaves do mapa |
-| `has_key(mapa, k)` | `(map, string) -> bool` | Verifica se a chave `k` existe no mapa |
-| `typeof(valor)` | `(any) -> string` | Retorna o nome do tipo em runtime (`"int"`, `"decimal"`, etc.) |
-| `assert(cond, msg)` | `(bool, string) -> void` | Interrompe a execução com erro se `cond` for `false` |
-| `ord(caractere)` | `(string) -> int` | Retorna o código ASCII/Unicode do primeiro byte/caractere |
-| `chr(codigo)` | `(int) -> string` | Converte um código inteiro em seu caractere correspondente |
-
-### 6.2 Módulo `io` e Sistema de Arquivos (`fs`)
+Kaz suporta:
+- **Aritméticos:** `+`, `-`, `*`, `/`, `%` (suportado para `int` e também para `float` via `fmod`).
+- **Bitwise:** `&`, `|`, `^`, `~`, `<<`, `>>`.
+- **Atribuições Compostas e Inc/Dec:** `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=`, `++`, `--`.
+- **Relacionais:** `==`, `!=`, `<`, `<=`, `>`, `>=` (`cmp` inline para inteiros, `ucomisd` para floats, comparação UTF-8 nativa para strings).
+- **Lógicos com Curto-Circuito Real:** `&&` e `||` só avaliam o lado direito quando necessário.
+- **Operador Ternário:** `cond ? expr_verdadeira : expr_falsa` (com verificação de compatibilidade de tipos entre ramos).
 
 ```kaz
-import "io";
+function main() {
+    float resto = 7.5 % 2.0;
+    int bits = (1 << 4) | 3; // 19
+    int acc = 10;
+    acc += 5;
+    acc++;
 
-// Escrita e leitura textual
-write_file("relatorio.txt", "Kaz 1.6.0 em produção\n");
-append_file("relatorio.txt", "Segunda linha do log\n");
-
-if (file_exists("relatorio.txt")) {
-    string conteudo = read_file("relatorio.txt");
-    runoff(conteudo);
+    int seguro = (0 != 0) && ((10 / 0) == 1) ? 99 : 7;
+    assert(math.abs(resto - 1.5) < 0.000001, "modulo float");
+    assert(bits == 19 && acc == 16 && seguro == 7, "operadores e curto-circuito");
+    runoff("ops ok:", bits, acc, seguro);
 }
-
-// Manipulação de diretórios e binários brutos (bytes)
-mkdir("dados_binarios");
-string[] arquivos = list_dir(".");
-bytes raw = read_bytes("relatorio.txt");
-write_bytes("dados_binarios/copia.bin", raw);
 ```
 
-### 6.3 Módulo `str` (Processamento de Strings)
+## 4.2 Ramificação Condicional e Laços
+
+Kaz suporta `if` / `else if` / `else`, `for (item in col)`, `for` clássico estilo C (`for (init; cond; passo)`) e `while`, todos com `break` e `continue`:
 
 ```kaz
-import "str";
+function main() {
+    array[int] nums = [10, 20, 30, 40];
 
-string texto = "  Kaz 1.6.0: Compilador AOT Soberano  ";
-string limpo = trim(texto);
-string maiusculo = to_upper(limpo);
-string minusculo = to_lower(limpo);
+    // 1. for..in sobre elementos do array
+    int soma_in = 0;
+    for (n in nums) {
+        soma_in += n;
+    }
 
-bool contem_aot = contains(limpo, "AOT");            // true
-bool inicia_kaz = starts_with(limpo, "Kaz");         // true
-string trocado  = replace(limpo, "1.6.0", "Soberano");
-string[] partes = split(limpo, " ");
-string unido    = join(partes, "-");
-string fatia    = substring(limpo, 0, 9);            // "Kaz 1.6.0"
-int posicao     = index_of(limpo, "AOT");
-```
+    // 2. for clássico estilo C (elegível à eliminação de bounds checks - BCE)
+    int soma_idx = 0;
+    for (int i = 0; i < nums.len; i = i + 1) {
+        soma_idx += nums[i];
+    }
 
-### 6.4 Módulo `math` (Matemática Científica e Ponto Flutuante)
+    // 3. while com continue e break
+    int k = 0;
+    int soma_impares = 0;
+    while (k < 10) {
+        k++;
+        if (k % 2 == 0) { continue; }
+        if (k > 7) { break; }
+        soma_impares += k;
+    }
 
-```kaz
-import "math";
-
-float r = sqrt(144.0);          // 12.0
-float p = pow(2.0, 10.0);       // 1024.0
-float s = sin(3.14159265 / 2.0);
-float c = cos(0.0);
-float l = log(2.718281828);
-int arredondado = round(3.7);   // 4
-int piso = floor(3.9);          // 3
-int teto = ceil(3.1);           // 4
-int absoluto = abs(-99);        // 99
-```
-
-### 6.5 Módulo `time` (Relógio de Alta Precisão e Timers)
-
-```kaz
-import "time";
-
-int inicio_ms = now_ms();       // Timestamp Unix em milissegundos
-int inicio_ns = now_ns();       // Timestamp de alta resolução em nanossegundos
-sleep_ms(50);                   // Pausa a thread atual por 50 ms
-int decorrido = now_ms() - inicio_ms;
-runoff("Tempo decorrido:", decorrido, "ms");
-```
-
-### 6.6 Módulo `os` (Sistema Operacional, Processos e Memória Soberana)
-
-```kaz
-import "os";
-
-string[] argumentos = args();           // Argumentos de linha de comando (CLI)
-string diretorio_atual = cwd();         // Diretório de trabalho atual
-string home = env_get("HOME");          // Leitura de variável de ambiente
-string plataforma = platform();         // "linux", "windows" ou "macos"
-
-// Execução de comandos do sistema
-map resultado = exec("uname -a");
-runoff("Saída:", resultado["stdout"]);
-
-// Gerenciamento Soberano de Heap (Checkpoints de Memória Constante)
-int marca = heap_checkpoint();
-// ... alocações temporárias pesadas ...
-heap_rewind(marca); // Libera instantaneamente em O(1) tudo alocado após 'marca'
-```
-
-### 6.7 Módulo `json` (Serialização e Parsing JSON)
-
-```kaz
-import "json";
-
-map usuario = {
-    "id": 1,
-    "nome": "Armando",
-    "linguagem": "Kaz",
-    "ativo": true
-};
-
-string payload_json = json_stringify(usuario);
-runoff("JSON serializado:", payload_json);
-
-map objeto_recuperado = json_parse(payload_json);
-runoff("Nome recuperado:", objeto_recuperado["nome"]);
-```
-
-### 6.8 Módulo `crypto` (Criptografia de Nível Militar e Hashing)
-
-```kaz
-import "crypto";
-
-// Hashes criptográficos SHA-256 e SHA-512
-string hash256 = sha256("Kaz 1.6.0 Soberano");
-string hash512 = sha512("Kaz 1.6.0 Soberano");
-
-// Autenticação de mensagens HMAC-SHA256
-string assinatura = hmac_sha256("chave-secreta", "mensagem-autenticada");
-
-// Criptografia autenticada simétrica AES-256-GCM e geração de UUID v4
-string id_unico = uuid_v4();
-string token_aleatorio = random_hex(32);
-string base64_codificado = base64_encode("Dados sensíveis");
-string base64_decodificado = base64_decode(base64_codificado);
-```
-
-### 6.9 Módulo `http` e `net` (Cliente/Servidor HTTP e Sockets TCP)
-
-```kaz
-import "http";
-
-// Cliente HTTP/HTTPS nativo
-map resposta = http_get("https://kazlang.xyz");
-runoff("Status HTTP:", resposta["status"]);
-
-// Servidor HTTP nativo em poucas linhas
-func tratador(map req) -> map {
-    return {
-        "status": 200,
-        "content_type": "application/json",
-        "body": "{\"status\":\"online\",\"engine\":\"Kaz 1.6.0\"}"
-    };
+    assert(soma_in == 100 && soma_idx == 100 && soma_impares == 16, "lacos");
+    runoff("lacos ok:", soma_in, soma_impares);
 }
-// http_serve("127.0.0.1:8080", tratador);
 ```
-
-### 6.10 Módulo `db` (Banco de Dados Relacional SQLite Embarcado)
-
-```kaz
-import "db";
-
-int conexao = db_open("aplicacao.db");
-db_exec(conexao, "CREATE TABLE IF NOT EXISTS usuarios (id INTEGER PRIMARY KEY, nome TEXT, saldo REAL);");
-db_exec(conexao, "INSERT INTO usuarios (nome, saldo) VALUES ('Armando', 1500.75);");
-
-map[] linhas = db_query(conexao, "SELECT id, nome, saldo FROM usuarios;");
-for (linha in linhas) {
-    runoff("Usuário:", linha["nome"], "| Saldo:", linha["saldo"]);
-}
-db_close(conexao);
-```
-
-### 6.11 Módulo `regex` (Expressões Regulares)
-
-```kaz
-import "regex";
-
-bool email_valido = regex_match("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$", "contato@kazlang.xyz");
-string[] numeros_extraidos = regex_find_all("[0-9]+", "Kaz 1.6.0 compila em 12 ms com 6485x de ganho");
-string censurado = regex_replace("[0-9]+", "Senha12345", "***");
-```
-
-### 6.12 Módulo `async` (Concorrência, Threads, Canais e Mutex)
-
-```kaz
-import "async";
-
-// Canais tipados thread-safe (MPSC) para troca de mensagens entre threads
-int canal = channel_create();
-
-spawn(func() -> void {
-    channel_send(canal, "Tarefa concluída em thread paralela!");
-});
-
-string msg = channel_recv(canal);
-runoff(msg);
-```
-
-### 6.13 Módulo `ffi` (Foreign Function Interface — Interoperabilidade C ABI)
-
-Permite carregar bibliotecas dinâmicas do sistema (`.so` no Linux, `.dll` no Windows, `.dylib` no macOS) e invocar símbolos da ABI C diretamente:
-
-```kaz
-import "ffi";
-
-int libc = ffi_open("libc.so.6");
-int pid = ffi_call_int(libc, "getpid");
-runoff("PID do processo via FFI:", pid);
-```
-
-### 6.14 Módulo `model` (Motor Nativo de Inferência de IA e Tensores `.kzm`)
-
-Documentado em profundidade no **Capítulo 12**, o módulo `model` expõe carregamento `mmap` zero-RAM de modelos `.kzm`, tokenização BPE nativa, RMSNorm, RoPE, GQA Attention com KV-Cache persistente e multiplicação matriz-vetor quantizada KZQ4/KZQ8 acelerada por AVX2.
 
 ---
 
-## Capítulo 7: Ferramental CLI (`kaz`), Gerenciador de Pacotes e Testes
+# Capítulo 5: Funções, Métodos (`impl`), Exceções e `defer`
 
-O binário `kaz` unifica todas as ferramentas necessárias para o ciclo de vida completo de desenvolvimento em um único executável:
+## 5.1 Funções e Procedimentos
 
-```text
-USO:
-    kaz <SUBCOMANDO> [OPÇÕES] [ARQUIVO]
-
-SUBCOMANDOS PRINCIPAIS:
-    run <arquivo.kaz>          Executa um programa Kaz (Cranelift JIT ativo por padrão)
-    build <arquivo.kaz>        Compila para binário nativo AOT (Linux ELF64 ou Windows PE32+)
-    check <arquivo.kaz>        Executa análise léxica, sintática e semântica sem rodar o código
-    test [diretório|arquivo]   Descobre e executa suítes de testes automatizados (*_test.kaz)
-    fmt [diretório|arquivo]    Formata o código-fonte seguindo o estilo canônico da Kaz
-    repl                       Inicia o console interativo (Read-Eval-Print Loop)
-    disasm <arquivo.kaz>       Desmonta e exibe o bytecode gerado pela VM e constantes
-    doc <arquivo.kaz>          Extrai comentários de documentação e gera referência em Markdown/HTML
-    lsp                        Inicia o servidor Language Server Protocol (IDE / VS Code / TermiKAZ)
-    init [nome]                Inicializa um novo projeto Kaz com manifesto kaz.toml
-    pkg <install|list|publish> Gerenciador oficial de pacotes e dependências
-```
-
-### 7.1 Anatomia de um Projeto Kaz (`kaz init`)
-
-Ao executar `kaz init meu_servico`, a seguinte estrutura padronizada é criada:
-
-```text
-meu_servico/
-├── kaz.toml          # Manifesto do projeto, versão, autor e dependências
-├── src/
-│   └── main.kaz      # Ponto de entrada principal da aplicação
-└── tests/
-    └── main_test.kaz # Suíte de testes unitários automatizados
-```
-
-Exemplo de arquivo `kaz.toml`:
-
-```toml
-[package]
-name = "meu_servico"
-version = "1.6.0"
-authors = ["Armando Soares <contato@kazlang.xyz>"]
-edition = "2026"
-
-[dependencies]
-```
-
-### 7.2 Escrevendo e Executando Testes (`kaz test`)
-
-O runner de testes integrado descobre e executa arquivos `*_test.kaz` com medição de tempo em milissegundos:
+Funções declaram os tipos dos parâmetros e um tipo de retorno opcional `: TipoRetorno`. Omitir `: TipoRetorno` define um procedimento `void`. O ponto de entrada é `function main()`.
 
 ```kaz
-// tests/matematica_test.kaz
-func somar(int a, int b) -> int {
+function somar(int a, int b): int {
     return a + b;
 }
 
-assert(somar(20, 22) == 42, "A soma de 20 + 22 deve ser exatamente 42");
-assert(0.1d + 0.2d == 0.3d, "Aritmética decimal de 128 bits deve ser exata");
-runoff("✅ Todos os testes de matemática passaram!");
+function registrar_par(string tag, int val) {
+    runoff(tag + "=" + to_string(val));
+}
+
+function main() {
+    int total = somar(19, 23);
+    assert(total == 42, "somar");
+    registrar_par("total", total);
+}
 ```
 
-Execute com:
+O backend implementa a **ABI System V AMD64 completa**: até 6 argumentos inteiros/ponteiros em `rdi..r9`, até 8 argumentos float em `xmm0..xmm7` e argumentos adicionais ilimitados em pilha alinhada a 16 bytes.
+
+## 5.2 Métodos de Struct com `impl`
+
+Anexe métodos diretamente às structs usando `impl NomeStruct { ... }` com `self` como primeiro parâmetro:
+
+```kaz
+struct Vetor2 {
+    float x;
+    float y;
+}
+
+impl Vetor2 {
+    function norma_quad(Vetor2 self): float {
+        return self.x * self.x + self.y * self.y;
+    }
+
+    function norma(Vetor2 self): float {
+        return math.sqrt(self.norma_quad());
+    }
+}
+
+function main() {
+    Vetor2 v = Vetor2 { x: 3.0, y: 4.0 };
+    assert(math.abs(v.norma() - 5.0) < 0.000001, "metodo impl");
+    runoff("norma:", v.norma());
+}
+```
+
+## 5.3 Exceções (`try` / `catch` / `throw`) e `defer` Determinístico
+
+`try`/`catch` captura tanto instruções `throw` explícitas quanto falhas de runtime (divisão por zero, índice fora dos limites e falha em `assert`). Blocos `defer { ... }` executam deterministicamente na saída normal, em `return` antecipado, `break`/`continue` e no desempilhamento de exceções — liberando todos os frames gerenciados pelo ARC com vazamento zero:
+
+```kaz
+function dividir_seguro(int a, int b): int {
+    int passos = 0;
+    try {
+        defer {
+            passos = passos + 1;
+        }
+        if (b == 0) {
+            throw "divisao por zero";
+        }
+        return (a / b) + passos;
+    } catch (erro) {
+        assert(erro == "divisao por zero", "mensagem capturada");
+        return -passos;
+    }
+}
+
+function main() {
+    int ok = dividir_seguro(20, 4);
+    int falha = dividir_seguro(20, 0);
+    assert(ok == 5 && falha == -1, "try/catch/defer");
+    runoff("try/defer ok:", ok, falha);
+}
+```
+
+---
+
+# Capítulo 6: Tipos Compostos e Algébricos
+
+## 6.1 Structs Tipadas (`struct`) e Atribuição Aninhada
+
+Campos de `struct` compilam para **offsets estáticos `O(1)`** (`[obj + 16 + field_idx * 8]`), e Kaz suporta atribuição aninhada de profundidade arbitrária (`a.b[i].c = v`):
+
+```kaz
+struct Folha {
+    array[int] pontos;
+}
+
+struct Caixa {
+    Folha folha;
+}
+
+function main() {
+    Caixa cx = Caixa { folha: Folha { pontos: [10, 20, 30] } };
+    cx.folha.pontos[1] = 99;
+    assert(cx.folha.pontos[1] == 99, "atribuicao aninhada");
+    runoff("pontos[1]:", cx.folha.pontos[1]);
+}
+```
+
+## 6.2 Uniões Algébricas (`enum`) e `match` Exaustivo
+
+Variantes de `enum` sem payload são emitidas como **singletons imutáveis em `.rodata`** (zero alocação no heap, comparação por identidade de ponteiro). Variantes com payload carregam campos tipados desestruturados pelo `match`, cuja exaustividade é exigida pelo `sema.kaz`:
+
+```kaz
+enum Forma {
+    Ponto,
+    Circulo(float),
+    Retangulo(float, float)
+}
+
+function area(Forma f): float {
+    match (f) {
+        Forma::Ponto => { return 0.0; }
+        Forma::Circulo(r) => { return 3.14159265 * r * r; }
+        Forma::Retangulo(w, h) => { return w * h; }
+    }
+    return 0.0;
+}
+
+function main() {
+    Forma p = Forma::Ponto;
+    Forma r = Forma::Retangulo(3.0, 4.0);
+    Forma c = Forma::Circulo(2.0);
+    assert(p == Forma::Ponto, "igualdade singleton");
+    assert(math.abs(area(r) - 12.0) < 0.000001, "area retangulo");
+    assert(area(c) > 12.5, "area circulo");
+    runoff("areas:", area(p), area(r), area(c));
+}
+```
+
+## 6.3 Arrays Dinâmicos Contíguos (`array[T]`)
+
+Arrays armazenam elementos contiguamente com ARC determinístico e semântica *Copy-on-Write* (CoW) em `.push()` / `.pop()` quando compartilhados (`refcount > 1`):
+
+```kaz
+function main() {
+    array[string] tags = ["aot", "arc"];
+    tags.push("vulkan");
+    array[string] sub = tags.slice(0, 2);
+    string unida = sub.join("-");
+
+    assert(tags.len == 3, "push len");
+    assert(unida == "aot-arc", "slice e join");
+    tags.pop();
+    assert(tags.len == 2, "pop len");
+    runoff("tags:", unida);
+}
+```
+
+## 6.4 Mapas Hash Nativos (`map[K, V]`)
+
+Mapas são tabelas hash nativas de endereçamento aberto (`KAZ_TAG_MAP`) com gerenciamento ARC completo de chaves e valores:
+
+```kaz
+function main() {
+    map[string, int] notas = { "alice": 95, "bob": 88 };
+    notas["carol"] = 91;
+    notas.set("bob", 90);
+
+    int soma = 0;
+    for (k in notas) {
+        soma += notas[k];
+    }
+
+    assert(notas.len == 3 && notas.has("carol"), "map has/len");
+    assert(notas.get("inexistente", -1) == -1, "map get padrao");
+    assert(soma == 276, "soma iteracao map");
+    notas.remove("alice");
+    assert(notas.len == 2, "map remove");
+    runoff("soma map:", soma, "restantes:", notas.len);
+}
+```
+
+---
+
+# Capítulo 7: Programação Modular e Configuração de Projeto
+
+## 7.1 Arquitetura Multi-Arquivo e Visibilidade (`pub`)
+
+O carregador em grafo de módulos resolve importações em pós-ordem topológica com detecção de ciclos via pilha DFS e isolamento real por namespaces:
+
+- **Import relativo direto:** `import "utils.kaz";`
+- **Import com namespace:** `import "math_helpers.kaz" as mh;` → acessado via `mh.funcao(...)`
+- **Import de módulo / stdlib:** `import collections;`
+- **Namespaces embutidos:** `import math;`, `import fs;`, `import crypto;`, `import str;`, `import time;` (resolvidos nativamente sem busca em disco)
+- **Controle de visibilidade:** Marque símbolos com `pub function`, `pub struct` ou métodos `pub` dentro de `impl` para expô-los entre módulos; símbolos privados em módulos que declaram exportações `pub` são rejeitados em tempo de compilação pelo `sema.kaz`.
+
+## 7.2 Manifesto de Projeto (`kaz.json`) e Busca Global da `stdlib/`
+
+Ao compilar um arquivo dentro de um projeto, o `loader.kaz` sobe até **16 diretórios pai** procurando `kaz.json` para definir a raiz do projeto:
+
+```json
+{
+  "name": "meu-app-kaz",
+  "version": "0.1.0",
+  "entry": "src/main.kaz"
+}
+```
+
+Para imports nominais (`import foo;`), o carregador procura nesta ordem:
+1. Diretório do arquivo atual (`foo.kaz`, `foo/mod.kaz`)
+2. Raiz do projeto (`<project_root>/foo.kaz`, `<project_root>/stdlib/foo.kaz`)
+3. Pasta local `stdlib/`
+4. `$KAZ_STDLIB`, `$KAZ_HOME/stdlib/`, `$HOME/.kaz/stdlib/` (e `%USERPROFILE%\.kaz\stdlib\`, `%LOCALAPPDATA%\Kaz\stdlib\` no Windows), `/usr/local/share/kaz/stdlib/` e `/usr/share/kaz/stdlib/`.
+
+Crie a estrutura inicial automaticamente com `kaz new meu-app-kaz`, gerando `kaz.json`, `src/main.kaz` e `tests/test_main.kaz`. Ao executar `kaz check`, `kaz run` ou `kaz build` dentro dessa pasta, o campo `"entry"` / `"main"` do `kaz.json` é resolvido automaticamente.
+
+---
+
+# Capítulo 8: Referência da Biblioteca Padrão (Stdlib)
+
+Todas as funções listadas nas Seções 8.1–8.9 estão **implementadas e ativas hoje** no `kaz 1.7.0` + `libkazrt_core.a` (e módulo opcional `libkazrt_db.a` para `db.*`). Os itens da Seção 8.10 fazem parte do **Roadmap Fase 7**.
+
+## 8.1 Console, CLI, Ambiente e Processos
+
+- `runoff(a, b, ...)`, `println(...)`, `print(...)` — saída tipada em stdout (`string`, `int`, `float`, `decimal`, `bool`, `char`).
+- `read_line(): string` — lê uma linha de stdin (string gerenciada por ARC), além das primitivas binárias `stdin_read_line()`, `stdin_read_exact(int n)` e `stdout_write(string s)`.
+- `assert(cond, msg)` — lança exceção capturável dentro de `try`, ou encerra com código `1` e mensagem em stderr.
+- `args_len(): int`, `argv(i): string`, `env_get(nome): string` — argumentos de linha de comando e variáveis de ambiente.
+- `sys_exec(array[string] argv): int` — `fork` + `execvp` seguro (sem injeção de shell), retornando o código de saída do filho.
+- `sys_exit(code)`, `sys_getcwd(): string`, `sys_chdir(path): int`.
+
+## 8.2 Conversões de Tipo e Casts em Nível de Bits
+
+- `to_string(val): string`, `to_int(str): int`, `to_float(val): float`
+- `to_char(code): char` / `chr(code)`, `to_char_code(c): int` / `ord(c)`
+- `f32_to_bits(float): int`, `f32_from_bits(int): float`, `f64_to_bits(float): int`, `f64_from_bits(int): float`
+
+## 8.3 Matemática (`math.*` e Builtins)
+
+- Hardware SSE2 / `libm`: `math.sqrt`, `math.pow`, `math.floor`, `math.ceil`, `math.round`, `math.sin`, `math.cos`, `math.tan`, `math.exp`, `math.log`
+- Polimórficos `int`/`float`: `abs(x)` / `math.abs(x)`, `min(a, b)` / `math.min(a, b)`, `max(a, b)` / `math.max(a, b)`, `clamp(x, lo, hi)` / `math.clamp(...)`, `lerp(a, b, t)` / `math.lerp(...)`
+
+## 8.4 Strings e `StringBuilder`
+
+- Comprimento `O(1)`: `s.len` / `str_len(s)`
+- Métodos e funções: `.substring(a, b)`, `.index_of(sub)`, `.contains(sub)`, `.starts_with(pfx)`, `.ends_with(sfx)`, `.trim()`, `.upper()` / `.lower()`, `.replace(old, new)`, `.split(sep)`, `str_byte_at(s, idx)`, `str_from_char(code)`
+- `StringBuilder` mutável `O(N)`: `sb_new()`, `sb_append(sb, str)`, `sb_append_byte(sb, b)`, `sb_append_int(sb, n)`, `sb_finish(sb): string`
+
+```kaz
+function main() {
+    int sb = sb_new();
+    sb_append(sb, "Kaz-");
+    sb_append_int(sb, 2);
+    string texto = sb_finish(sb);
+    assert(texto == "Kaz-2" && texto.starts_with("Kaz"), "StringBuilder");
+    runoff("sb:", texto.upper());
+}
+```
+
+## 8.5 Sistema de Arquivos (`fs.*` / `file_*`)
+
+- `fs.read(path)` / `file_read(path): string`, `fs.read_bytes(path): array[u8]`
+- `fs.write(path, conteudo)` / `file_write(path, conteudo): int`
+- `fs.write_bytes(path, array[int] bytes)` / `file_write_bytes(...)`, `fs.append(path, conteudo)`
+- `fs.exists(path)` / `file_exists(path): bool`, `fs.remove(path)` / `file_delete(path): int`
+- `fs.mkdir(path)`, `fs.read_dir(path): array[string]`, `fs.copy(src, dst)`, `fs.size(path)`
+- Handles de streaming: `file_open(path, mode)`, `file_read_chunk(h, n)`, `file_write_chunk(h, s)`, `file_close(h)`
+
+## 8.6 Criptografia e Segurança (`crypto.*` / `crypto_*`)
+
+- `crypto_sha256(str): string`, `crypto_md5(str): string`, `crypto_hmac_sha256(key, msg): string`
+- `crypto_base64_encode(str): string`, `crypto_base64_decode(str): string`
+- `crypto_random_bytes(n): array[u8]` — CSPRNG do sistema operacional (`getrandom` Linux / `BCryptGenRandom` Win64)
+- `crypto_const_time_equal(a, b): bool` — comparação em tempo constante contra *timing attacks*
+
+```kaz
+function main() {
+    string h = crypto_sha256("kaz");
+    array[u8] rnd = crypto_random_bytes(16);
+    bool eq = crypto_const_time_equal("segredo", "segredo");
+    assert(h.len == 64 && rnd.len == 16 && eq, "builtins crypto");
+    runoff("sha256:", h);
+}
+```
+
+## 8.7 Tempo de Alta Resolução (`time_*`)
+
+- `time_now_us(): int`, `time_now_ms(): int`, `time_now_secs(): int`, `sleep_ms(ms)`
+- `time_format_iso8601(ms): string`, `time_parse_iso8601(iso): int`
+
+## 8.8 Buffers Brutos Verificados (`buf_*`) e Arenas Explícitas (`arena_*`)
+
+Buffers brutos alocam memória protegida por cabeçalho mágico `'KAZB'` e checagem de limites em bytes em toda leitura/escrita; `buf_free` invalida o magic para detectar *use-after-free* imediatamente:
+
+- `buf_alloc(bytes): int`, `buf_free(ptr): int`
+- `buf_load_{u8,u16_le,u32_le,i32_le,i64_le,f32_le,f64_le}(ptr, offset)`
+- `buf_store_{u8,u16_le,u32_le,i32_le,i64_le,f32_le,f64_le}(ptr, offset, val)`
+- `arena_new(cap): int`, `arena_alloc(a, size): int`, `arena_reset(a)`, `arena_free(a)`
+- `heap_used(): int`, `heap_set_limit(bytes)`
+
+```kaz
+function main() {
+    int buf = buf_alloc(16);
+    buf_store_u32_le(buf, 0, 123456);
+    buf_store_f64_le(buf, 8, 3.25);
+    int v1 = buf_load_u32_le(buf, 0);
+    float v2 = buf_load_f64_le(buf, 8);
+    buf_free(buf);
+    assert(v1 == 123456 && math.abs(v2 - 3.25) < 0.000001, "buffer bruto");
+    runoff("buf ok:", v1, v2);
+}
+```
+
+## 8.9 JSON, Regex, Conjuntos, Rede, SQLite Embutido & Concorrência *(Ativos na v1.7.0-stable)*
+
+- **`json.*`:** `json_parse(raw): any`, `json_stringify(val): string` (com serialização de metadados em structs).
+- **`regex.*`:** `regex_match(pat, text)`, `regex_find(pat, text)`, `regex_replace(pat, text, repl)` (`<regex.h>` POSIX no Linux, Thompson NFA no Win64).
+- **Conjuntos e Helpers de Array:** `Set[T]` (`set_new`, `set_add`, `set_has`, `set_remove`, `set_len`, `set_values`), `arr_sort`, `arr_reverse`, `arr_slice`, `arr_join`, `str_chars`, `str_format`, `math.random()`.
+- **`net.*`:** `net_http_get`, `net_http_post` (com guarda CRLF), `net_tcp_{listen,port,accept,connect,read,write,close}`.
+- **`db.*` (`libkazrt_db.a`):** `db_open(path)`, `db_exec(h, sql)`, `db_query(h, sql)`, `db_close(h)`.
+- **Concorrência:** `thread_spawn(fn, arg?)`, `thread_join(h)`, `mutex_{new,lock,unlock,free}`, `chan_{new,send,recv,close,free}`.
+
+```kaz
+function main() {
+    any doc = json.parse("{\"ok\":true,\"ver\":\"1.7.0\"}");
+    assert(doc != null && doc["ver"] == "1.7.0", "json");
+    assert(regex.match("^v[0-9]+$", "v17"), "regex");
+
+    int conn = db.open(":memory:");
+    db.exec(conn, "CREATE TABLE kv (k TEXT, v TEXT);");
+    db.exec(conn, "INSERT INTO kv VALUES ('lang', 'kaz');");
+    array[map[string, string]] rows = db.query(conn, "SELECT k, v FROM kv;");
+    assert(rows.len == 1 && rows[0]["v"] == "kaz", "sqlite");
+    db.close(conn);
+}
+```
+
+## 8.10 Roadmap Fase 7 *(Trabalho Futuro)*
+
+- Criptografia assimétrica: assinaturas Ed25519 / X25519 e TLS nativo
+- Runtime `async`/`await` estruturado sobre event loop não-bloqueante
+- Expansão do ecossistema de IA (importação GGUF, Vulkan Fase 2, VLM multimodal)
+
+---
+
+# Capítulo 9: Ferramentas CLI e Testes Unitários Nativos
+
+## 9.1 Comandos CLI Ativos (`kaz` & `kaz-lsp`)
+
+| Comando | Ação |
+| :--- | :--- |
+| `kaz build [--target linux\|win64] [--release] [--debug\|-g] [arq\|kaz.json] [-o out]` | Compila para ELF64 Linux ou PE32+ Win64 (`--strip-all` ou DWARF `.debug_*`) |
+| `kaz run [arq\|kaz.json] [-- args...]` | Compila em `/tmp`, executa nativamente repassando args e remove temporário |
+| `kaz check [arq\|kaz.json]` | Executa apenas Loader + Parser + Sema (resolve `kaz.json` se omitido) |
+| `kaz test [dir\|arq.kaz]` (ou `kaz --test`) | Descobre `test_*.kaz` / `*_test.kaz` (ou arquivo único) e executa nativamente |
+| `kaz new <nome>` | Cria `<nome>/kaz.json`, `src/main.kaz` e `tests/test_main.kaz` |
+| `kaz fmt [--check] <arq.kaz\|dir>` | Formata código Kaz (4 espaços, preserva comentários, idempotente) |
+| `kaz <arq.kaz> <saida.asm>` | Emite assembly NASM x86-64 otimizado diretamente |
+| `kaz-lsp [--version\|--help]` | Language Server JSON-RPC 2.0 self-hosted (`stdin`/`stdout`) |
+| `kaz --version` / `kaz --help` | Exibe versão do compilador (`kaz 1.7.0`) e instruções de uso |
+
+Pânicos em runtime (`assert`, OOB, divisão por zero e estouro de pilha) reportam automaticamente `arquivo:linha` no `stderr` quando não capturados por `try/catch`.
+
+## 9.2 Testes Unitários Nativos (`test "..." { ... }`)
+
+Testes são declarações de primeira classe na linguagem, compilados nativamente via `kaz test <arquivo.kaz>`:
+
+```kaz
+test "aritmetica e precisao decimal" {
+    assert(2 + 2 == 4, "soma basica");
+    assert(0.10m + 0.20m == 0.30m, "decimal exato");
+}
+
+test "operacoes de array e map" {
+    array[int] xs = [1, 2, 3];
+    xs.push(4);
+    assert(xs.len == 4 && xs[3] == 4, "array push");
+
+    map[string, int] m = { "a": 10 };
+    m["b"] = 20;
+    assert(m["a"] + m["b"] == 30, "soma map");
+}
+```
+
+---
+
+# Capítulo 10: Compilador AOT Self-Hosted e Soberania de Bootstrap
+
+## 10.1 O Pipeline de Compilação Self-Hosted
+
+O compilador Kaz é escrito na própria linguagem Kaz e compila código `.kaz` através de um pipeline nativo determinístico de múltiplos estágios:
+
+- **Análise Léxica e Sintática:** Varredor zero-copy por byte e Pratt Parser com AST alocada em arena e diagnósticos *fail-fast* (`arquivo:linha:coluna` + marcador `^`).
+- **Loader em Grafo de Módulos:** Resolução topológica de imports com detecção de ciclos DFS, descoberta de manifesto `kaz.json` e busca na biblioteca padrão.
+- **Analisador Semântico Estático:** Verificação estrita de tipos, limites de literais inteiros, exaustividade de `match` em enums e controle de visibilidade `pub`.
+- **IR Tipado e Otimizador:** *Three-Address Code* (TAC) + *Control-Flow Graph* (CFG) com 5 passes: dobramento de constantes/branches, propagação de cópias, simplificação de saltos e eliminação de código morto, eliminação segura de *bounds checks* em loops e *inlining* de funções folha.
+- **Alocação Linear-Scan e Codegen x86-64:** Aloca sobre 12 GPRs e 14 registradores XMM com alinhamento nativo de 16 bytes, fusão de branches, singletons `.rodata` para enums e alvos Linux ELF64 e Windows x64.
+
+## 10.2 Linkagem Modular e Tamanho de Binário
+
+O runtime nativo portável é dividido em três bibliotecas estáticas modulares:
+- `libkazrt_core.a`: primitivas de SO/processos, memória slab ARC, strings UTF-8 com header de tamanho, maps, sets, `try`/`defer`, matemática, CSPRNG/criptografia, regex, JSON, HTTP/TCP e threads de SO.
+- `libkazrt_ai.a`: carregador KZM, kernels CPU AVX2/F16C, motor GPU Vulkan 1.1 + shaders SPIR-V embutidos, tokenizer, LoRA e servidor HTTP.
+- `libkazrt_db.a`: bridge modular SQLite3 (linkada automaticamente somente quando chamadas `db_*` estão presentes).
+
+A linkagem com `ld --gc-sections` descarta todos os símbolos não referenciados: um executável Kaz padrão no Linux tem **< 40 KB** e carrega **zero** símbolos de Vulkan/IA/SQLite (`vk_syms = 0`, `sqlite_deps = 0`).
+
+## 10.3 Autocompilação Fixed-Point e Desempenho Empírico
+
+Cada release do Kaz passa por validação determinística de autocompilação (Stage 1 idêntico byte-a-byte ao Stage 2), além da suíte completa de regressão e doc-tests em Linux e Windows x64.
+
+**Desempenho Empírico (Verificado na v1.7.0-stable):**
+- Autocompilação completa do compilador: **~1,4 s**.
+- `fib(40)` recursivo: **~813 ms** (x86-64 nativo em registradores).
+- Suíte sintética (`fib(26)` + loop 50k floats + 10k structs): **~2,2 ms no total**.
+- Executáveis Linux padrão (stripped): **< 40 KB** com zero símbolos não utilizados de IA ou banco de dados.
+
+> **Nota de Roadmap:** A emissão binária direta ELF64/PE64 em processo sem assembler/linker externo está planejada para marcos futuros. A compilação nativa para Windows x64 (`--target win64`) está pronta para produção na `v1.7.0-stable`.
+
+---
+
+# Capítulo 11: Memória Slab ARC Determinística e Garantias de Segurança
+
+## 11.1 Alocador Slab de 64 KiB e Layout de Objetos
+
+Todo objeto gerenciado no heap (`string`, `array`, `struct`, `enum` com payload, `map`) possui um cabeçalho compacto de 32 bytes imediatamente antes do ponteiro de payload `p`:
+
+```text
+[p - 32]  u64 alloc_size     (contabilizado em heap_used() e heap_set_limit())
+[p - 24]  u32 refcount       (ARC determinístico não-atômico; 0xFFFFFFFF = .rodata estático)
+[p - 20]  u16 tag            (1=STR, 2=ARR, 3=STRUCT, 4=ENUM, 5=MAP)
+[p - 18]  u16 flags          (bit 0: estático, bit 1: slab, bit 2: managed_elems)
+[p - 16]  u64 len            (comprimento O(1) de string / tamanho de map)
+[p -  8]  u64 cap            (capacidade / auxiliar)
+[p +  0]  payload ...        (UTF-8 terminado em '\0' para strings -> zero-copy FFI C)
+```
+
+- **Objetos Pequenos (`<= 256 B`):** Atendidos em `O(1)` por **páginas slab de 64 KiB** particionadas em classes de tamanho (`64 B`, `128 B`, `192 B`, `256 B`) com bitmap `live_bits` — eliminando pressão sobre `malloc`/`free` em loops intensos de structs/strings.
+- **Objetos Grandes (`> 256 B`):** Gerenciados por `calloc`/`realloc`/`free` com registro interno de ponteiros gerenciados para validar ponteiros com segurança durante o unwind de frames.
+- **Constantes sem Alocação:** Literais de string e enums sem payload residem em `.rodata` com `refcount = 0xFFFFFFFF`, ignorados por `retain`/`release` em uma única checagem de intervalo.
+
+## 11.2 Liberação Determinística e Garantia de Vazamento Zero
+
+O compilador emite transferências determinísticas exatas de posse ARC e liberação no término de escopo (inclusive em `return`, `defer` e unwind de `throw`), garantindo delta **`0` bytes** em `heap_used()` ao longo de loops com `map[k] = v`, `array[Struct]`, `try`/`catch` e `defer`:
+
+```kaz
+struct Item {
+    int id;
+    string nome;
+}
+
+function passo_trabalho(int n): int {
+    array[Item] itens = [];
+    for (int i = 0; i < 50; i = i + 1) {
+        itens.push(Item { id: n + i, nome: "item_" + to_string(i) });
+    }
+    return itens.len;
+}
+
+function main() {
+    int aquec = passo_trabalho(0);
+    int h0 = heap_used();
+    int total = 0;
+    for (int r = 1; r <= 20; r = r + 1) {
+        total += passo_trabalho(r);
+    }
+    int h1 = heap_used();
+    assert(aquec == 50 && total == 1000 && h1 == h0, "slab ARC zero vazamento");
+    runoff("ARC delta:", h1 - h0);
+}
+```
+
+## 11.3 Segurança e Blindagem de Recursos
+
+- **Teto Ativo de Heap (`heap_set_limit`):** Limita o total de bytes gerenciados no heap para impedir ataques de OOM/DoS em serviços contínuos; ultrapassar o teto dispara aborto limpo.
+- **Guarda de Stack Overflow:** Todo prólogo de função verifica a profundidade de pilha contra o limite seguro de 7 MB para evitar corrupção silenciosa.
+- **Limites em Arrays e Buffers:** Acessos fora dos limites em arrays e buffers `'KAZB'` disparam trap determinístico (capturável via `try`/`catch`).
+- **Execução Segura de Processos:** `sys_exec(array[string])` chama `execvp` diretamente, eliminando interpolação via `/bin/sh`.
+
+---
+
+# Capítulo 12: Motor Soberano de IA (`kaz_ai`, `.kzm` e Vulkan Multi-GPU)
+
+## 12.1 Arquitetura Real de Produção (Zero CUDA, Zero ROCm, Zero Python)
+
+A stack de IA local em produção do Kaz é distribuída em um único executável nativo (`kaz_ai`, ~525 KB no Windows / ~1,1 MB no Linux com shaders SPIR-V embutidos):
+
+- **Backend CPU:** Thread pool nativo (< 0,5% de CPU ociosa) com kernels GEMV vetorizados em AVX2, FMA e F16C (tiling de 4 linhas) e buffers scratch persistentes.
+- **Backend GPU Vulkan 1.1 Multi-Fabricante:**
+  - Grafo de computação **1-submit por token** (zero sincronização de CPU entre camadas).
+  - Atenção GQA com *online softmax* (sem teto fixo de 2048 tokens de contexto).
+  - Shaders agnósticos de subgroup usando `gl_SubgroupSize` / `gl_SubgroupID` / `gl_SubgroupInvocationID` (com `VK_EXT_subgroup_size_control` quando disponível), validados matematicamente entre **Wave32 (NVIDIA)** e **Wave8/16/64 (Intel/AMD/llvmpipe)** com `|ΔNLL| = 0.000000` e **0 hazards no Khronos SyncVal**.
+- **MoE Universal e LoRA Nativos:** Suporta Transformers densos (Llama, Qwen2.5, OLMo-2/3) e *Sparse Mixture-of-Experts* (OLMoE-1B-7B, até 256 experts) mais carregamento dinâmico de adaptadores LoRA (`lora_load`, `lora_clear`).
+
+> **Roadmap de IA:** Batched Prefill GEMM, kernels Vulkan de nova geração (router/RoPE fundidos), importação GGUF, fine-tuning LoRA (`lora-train`), poda MoE e pipelines VLM multimodais estão planejados para próximas releases.
+
+## 12.2 O Formato Binário `.kzm` (`"KAZM"`)
+
+Modelos são armazenados em contêineres `.kzm` mapeados com mapeamento de memória zero-copy (`mmap` / `MapViewOfFile`):
+
+- **Cabeçalho de 64 Bytes:**
+  - `0x00`: magic de 4 bytes `"KAZM"`
+  - `0x04`: `u32 version`, `0x08`: `u32 arch`, `0x0C`: `u32 layers`, `0x10`: `u32 hidden_dim`, `0x14`: `u32 heads`, `0x18`: `u32 vocab`
+  - `0x20`: `u32 tensor_count`
+  - `0x28`: `u64 tensor_dir_offset` (vetor de descritores de 128 bytes por tensor, indexado na carga em tabela hash FNV-1a `O(1)`)
+  - `0x38`: `u64 data_offset` (payloads de tensores alinhados a 64 bytes)
+
+## 12.3 Formatos de Quantização Alinhados a Hardware (KZQ)
+
+Cada bloco quantizado codifica **32 pesos** com uma **escala BF16 de 2 bytes**:
+
+| `qtype` | Formato | Tamanho do Bloco (32 pesos) | Bits/Peso | Observações |
+| :---: | :--- | :---: | :---: | :--- |
+| `0` | `F32` | 128 B | 32,0 | Precisão completa |
+| `1` | `BF16` / `F16` | 64 B | 16,0 | Empacotamento lossless direto de `.safetensors` |
+| `2` | `KZQ8` | 34 B (2B BF16 + 32B int8) | 8,50 | 8 bits de alta precisão |
+| `3` | `KZQ4` (`KZQ-4B`) | 18 B (2B BF16 + 16B 4-bit) | 4,50 | 4 bits padrão (CPU AVX2 + GPU Vulkan) |
+| `4` | `KZQ4S` | 14 B (2B BF16 + 12B 3-bit) | 3,50 | Alta compressão 3,5 bits (CPU AVX2 + GPU Vulkan) |
+| `3+4` | `KZQ-37` | Híbrido 18B / 14B | ~3,7–4,0 | Quantização mista guiada por MSE por tensor |
+| `5` | `KZQ-2X` | 12 B | 3,00 | Ultra-compacto experimental (fallback CPU) |
+
+## 12.4 Referência CLI `kaz_ai` e Benchmarks Verificados
+
 ```bash
-kaz test tests/matematica_test.kaz
+# Converter pasta HuggingFace .safetensors direto para .kzm quantizado
+kaz_ai convert ./pasta_hf_model modelo-kzq4s.kzm 4s 8
+
+# Inspecionar hardware (GPU Vulkan) ou metadados do modelo em JSON
+kaz_ai info --hw
+kaz_ai info modelo-kzq4s.kzm
+
+# Inferência por prompt único (KAZ_GPU=0 força CPU AVX2)
+kaz_ai chat modelo-kzq4s.kzm tokenizer.json "Explique a ABI System V x86-64" 128 0.7
+
+# Servidor HTTP compatível com OpenAI (integrado ao Architect-Agentic)
+kaz_ai serve modelo-kzq4s.kzm tokenizer.json 8080
+
+# Benchmark de throughput em GPU e avaliação de perplexidade
+kaz_ai bench-gpu modelo-kzq4s.kzm 16 64
+kaz_ai eval-ppl modelo-kzq4s.kzm tokenizer.json perguntas.txt - 0
 ```
+
+**Resultados Empíricos Verificados (Baseline Fase 5 — NVIDIA GTX 1660, Vulkan 1.1):**
+- **OLMoE-1B-7B (`KZQ4S`, 64 experts, top-8 ativos):** **~202,5 tok/s prefill**, **~189,7 tok/s decode**
+- **Paridade Matemática Multi-GPU (Wave32 GTX 1660 vs. Wave8 `llvmpipe`):** **`|ΔNLL| = 0.000000`**, **0 erros de validação Vulkan / SyncVal**.
 
 ---
 
-## Capítulo 8: Arquitetura de Execução — VM Bytecode e Motor Cranelift JIT
-
-### 8.1 Pipeline Completo do Compilador Host
-
-```mermaid
-flowchart LR
-    A["Código-Fonte (.kaz)"] --> B["Lexer (Tokens)"]
-    B --> C["Parser (AST)"]
-    C --> D["Type Checker (Semântica Estática)"]
-    D --> E["Bytecode Compiler (Chunk)"]
-    E --> F["VM Bytecode + ARC Atômico"]
-    E --> G["Cranelift JIT (x86-64 / ARM64)"]
-    C --> H["Compilador AOT Soberano"]
-    H --> I["Binário Linux ELF64 (~10 KB)"]
-    H --> J["Binário Windows PE32+ (.exe)"]
-```
-
-1. **Lexer (`src/lexer.rs` / `compiler/frontend/lexer.kaz`):** Transforma o fluxo de caracteres UTF-8 em tokens posicionados com linha e coluna exatas, reconhecendo literais `int`, `float`, `decimal` (sufixo `d`), strings interpoladas e operadores compostos.
-2. **Parser (`src/parser.rs` / `compiler/frontend/parser.kaz`):** Constrói a Árvore Sintática Abstrata (AST) usando descida recursiva e precedência de operadores (Pratt Parsing).
-3. **Type Checker (`src/typechecker.rs` / `compiler/sema/typechecker.kaz`):** Valida tipos estaticamente antes de qualquer execução: verifica assinaturas de funções, exaustividade de tipos em `struct` e `enum`, imutabilidade de `const` e visibilidade de módulos.
-4. **Bytecode Compiler (`src/compiler.rs`):** Emite instruções compactas de pilha (`OpCode`) agrupadas em `Chunk`s com tabela de constantes deduplicadas.
-
-### 8.2 Conjunto de Instruções da Máquina Virtual (`src/vm.rs`)
-
-A VM da Kaz utiliza representação **NaN-Boxed / Tagged Value** de alta densidade para primitivos e ponteiros `Arc<T>` para estruturas alocadas no heap:
-
-- **Aritmética Tipada e Rápida:** `OpAdd`, `OpSub`, `OpMul`, `OpDiv`, `OpMod`, `OpNeg` com caminhos rápidos (*fast-paths*) para `int`, `float` e `decimal`.
-- **Controle de Fluxo e Chamadas:** `OpJump`, `OpJumpIfFalse`, `OpLoop`, `OpCall`, `OpClosure`, `OpGetUpvalue`, `OpSetUpvalue`, `OpCloseUpvalue`, `OpReturn`.
-- **Exceções Estruturadas:** `OpSetupTry(offset)`, `OpPopTry`, `OpThrow` com restauração determinística de `CallFrame` e pilha de operandos.
-- **Introspecção de Bytecode:** Use `kaz disasm arquivo.kaz` para inspecionar cada instrução gerada pelo compilador.
-
-### 8.3 O Motor Cranelift JIT (`src/jit.rs`)
-
-Quando executado no modo padrão (`kaz run`), o motor **Cranelift JIT** identifica funções críticas computacionais e traduz a AST/Bytecode diretamente para instruções de máquina nativas da arquitetura hospedeira (`x86-64` ou `AArch64`) em memória executável, reduzindo o overhead de despacho de instruções da VM a zero em loops numéricos intensivos.
-
----
-
-## Capítulo 9: Compilação AOT Soberana — Emissores Diretos Linux ELF64 e Windows PE32+
-
-### 9.1 O Que Significa "Compilação AOT Soberana"?
-
-Até a versão 1.4, compilar um programa nativo exigia invocar ferramentas externas instaladas no sistema operacional (`nasm` para montar assembly e `ld` para linkar o executável).
-
-Na **Kaz 1.6.0**, o compilador AOT atingiu **Soberania Absoluta**:
-- **Zero NASM / Zero GNU `as`:** Os próprios módulos de backend da Kaz codificam os opcodes `x86-64` byte a byte (prefixos `REX.W`, `ModR/M`, `SIB`, deslocamentos `rel32` e imediatos de 64 bits).
-- **Zero GNU `ld` / Zero `link.exe`:** Os escritores binários `elf64_writer.kaz` e `pe64_writer.kaz` constroem diretamente os cabeçalhos do sistema operacional, tabelas de seções e tabelas de importação.
-- **Zero `libc` no Linux:** Os binários ELF64 comunicam-se diretamente com o kernel Linux via instrução `syscall` (`sys_read = 0`, `sys_write = 1`, `sys_open = 2`, `sys_close = 3`, `sys_brk = 12`, `sys_exit = 60`).
-
-### 9.2 Arquitetura do Emissor Nativo Linux ELF64 (`compiler/backend/elf64/`)
-
-O emissor ELF64 constrói uma imagem executável estática carregada no endereço virtual base `0x400000`:
-
-```text
-+-------------------------------------------------------------------+
-| ELF64 Header (64 bytes)                                           |
-|   e_ident: 7F 45 4C 46 02 01 01 ("ELF" 64-bit LSB)                |
-|   e_type: ET_EXEC (2) | e_machine: EM_X86_64 (62)                 |
-|   e_entry: Endereço virtual de _start                             |
-+-------------------------------------------------------------------+
-| Program Header Table (56 bytes — PT_LOAD RX/RWX)                  |
-|   p_vaddr: 0x400000 | p_align: 0x1000                             |
-+-------------------------------------------------------------------+
-| Seção .text (Instruções de Máquina x86-64 + Runtime Syscall Stub) |
-+-------------------------------------------------------------------+
-| Seção .rodata / .data (Strings Literais e Tabelas Constantes)     |
-+-------------------------------------------------------------------+
-```
-
-Um binário "Olá Mundo" compilado pela Kaz gera um executável estático de apenas **~10 KB** que roda em qualquer distribuição Linux `x86-64` (mesmo dentro de um container `FROM scratch` vazio).
-
-### 9.3 Arquitetura do Emissor Nativo Windows PE32+ (`compiler/backend/pe64/pe64_writer.kaz`)
-
-Para garantir a mesma soberania no Windows 64 bits sem precisar do Visual Studio Build Tools ou MinGW, o módulo `pe64_writer.kaz` emite executáveis **PE32+ (`.exe`)** completos com **Import Address Table (IAT)** construída manualmente para a `kernel32.dll`:
-
-```text
-+-------------------------------------------------------------------+
-| DOS Header ("MZ" - 64 bytes) + Offset PE em 0x3C -> 0x40          |
-+-------------------------------------------------------------------+
-| PE Signature ("PE\0\0") + COFF File Header (Machine: 0x8664 AMD64)|
-+-------------------------------------------------------------------+
-| Optional Header PE32+ (Magic: 0x020B, ImageBase: 0x00400000)      |
-|   Subsystem: IMAGE_SUBSYSTEM_WINDOWS_CUI (3 - Console)            |
-|   DataDirectories[1] (Import Table) & DataDirectories[12] (IAT)   |
-+-------------------------------------------------------------------+
-| Section Table:                                                    |
-|   1. .text  (RVA 0x1000) -> Código x86-64 Windows x64 ABI         |
-|   2. .idata (RVA 0x2000) -> Import Directory + IAT (kernel32.dll) |
-|      - ExitProcess                                                |
-|      - GetStdHandle                                               |
-|      - WriteFile                                                  |
-|   3. .data  (RVA 0x3000) -> Strings literais e buffers globais    |
-+-------------------------------------------------------------------+
-```
-
-> [!TIP]
-> **Compilação Cruzada Soberana (`tools/aot_soberano.kaz`):**  
-> Você pode gerar tanto binários Linux ELF64 quanto executáveis Windows `.exe` a partir de qualquer máquina:
-> ```bash
-> # Gerar executável Linux ELF64
-> kaz build app.kaz --target linux -o app_linux
->
-> # Gerar executável Windows PE32+ (.exe) diretamente do Linux!
-> kaz build app.kaz --target windows -o app.exe
-> ```
-
----
-
-## Capítulo 10: O Compilador Self-Hosted e a Prova de Ponto Fixo (Stage 3 == Stage 4)
-
-### 10.1 A Escada do Bootstrapping (Self-Hosting)
-
-O marco definitivo de maturidade de uma linguagem de programação de sistemas é ser capaz de compilar seu próprio compilador sem ajuda externa. Na Kaz 1.6.0, o compilador auto-hospedado reside em `compiler/` e atravessa os seguintes estágios de bootstrap:
-
-```mermaid
-flowchart TD
-    S0["Stage 0: Compilador Host em Rust (bin/kaz)"] -->|"Compila compiler/*.kaz"| S1["Stage 1: Compilador Kaz em Bytecode/JIT"]
-    S1 -->|"Compila compiler/*.kaz gerando Assembly/ELF64"| S2["Stage 2: Binário ELF64 Nativo (kazc_stage2)"]
-    S2 -->|"Executa nativamente no Linux sem Rust para compilar a si mesmo"| S3["Stage 3: Binário ELF64 Soberano (kazc_stage3)"]
-    S3 -->|"Recompila a si mesmo para verificação de Ponto Fixo"| S4["Stage 4: Binário ELF64 Soberano (kazc_stage4)"]
-```
-
-### 10.2 Verificação Matemática de Ponto Fixo (Bit-for-Bit Reproducibility)
-
-Quando o binário nativo **Stage 3** (que já foi gerado sem tocar no compilador Rust) compila o código-fonte do compilador Kaz para produzir o **Stage 4**, os dois executáveis ELF64 resultantes possuem exatamente o mesmo tamanho e o **mesmo hash criptográfico SHA-256 bit a bit**:
-
-```text
-SHA-256 (kazc_stage3) == SHA-256 (kazc_stage4)
-2562fc06227262d68d855aa8f6bc8c18b453be3ab22edbc8ae3e289b6a8a3501
-```
-
-Isso comprova matematicamente:
-1. **Autossuficiência Completa:** A linguagem Kaz é 100% capaz de manter e evoluir seu próprio compilador.
-2. **Determinismo Absoluto de Geração de Código:** O emissor nativo `x86-64` não depende de estados não-determinísticos de memória ou timestamps externos.
-
----
-
-## Capítulo 11: Gerenciamento de Memória — ARC Atômico e Checkpoints de Heap Soberanos
-
-Kaz oferece segurança total de memória sem pausas imprevisíveis de Garbage Collectors tradicionais (*Stop-the-World GC*), combinando duas estratégias complementares para a VM/JIT e para o runtime nativo AOT:
-
-### 11.1 ARC Atômico (Automatic Reference Counting) na VM e JIT
-
-Na Máquina Virtual e no runtime JIT, strings, arrays, mapas e closures são gerenciados por ponteiros de contagem de referências atômica (`Arc<T>`):
-- **Clonagem em $O(1)$:** Passar uma string de 100 MB ou uma lista gigante para uma função apenas incrementa um contador atômico de 64 bits, sem copiar os bytes subjacentes (*Copy-on-Write* semântico).
-- **Liberação Determinística:** Assim que a última variável que referencia um objeto sai de escopo (ou quando a pilha é desempilhada em um `return` ou `catch`), a memória é devolvida imediatamente ao sistema operacional.
-
-### 11.2 Alocador Bump `sys_brk` e Checkpoints de Heap Soberanos (`heap_checkpoint` / `heap_rewind`)
-
-Em compiladores de longa execução, servidores de alta frequência ou loops de inferência de IA token a token, alocar milhões de strings temporárias pode causar fragmentação ou exaustão de memória (DoS).
-
-Para resolver isso de forma determinística, a Kaz 1.6.0 introduziu as primitivas soberanas de região de memória (`Arena Checkpointing`):
-
-- **No Runtime Nativo ELF64 (`sys_brk`):** O runtime mantém um ponteiro de topo de heap (`heap_ptr`) expandido sob demanda via syscall `sys_brk (12)`.
-- **`int marca = heap_checkpoint()`:** Captura o cursor exato da arena de alocação no início de uma fase crítica (por exemplo, antes de compilar uma função ou antes de gerar um token no LLM).
-- **`heap_rewind(marca)`:** Restaura o ponteiro de heap de volta para `marca` em **tempo constante $O(1)$** (uma única instrução `mov`), reciclando instantaneamente 100% das alocações temporárias daquela iteração.
-
-```kaz
-import "os";
-
-// Exemplo: Processamento de 1.000.000 de requisições com consumo de RAM O(1) constante!
-for (int req = 0; req < 1000000; req++) {
-    int checkpoint = heap_checkpoint();
-
-    // Alocações temporárias intensivas dentro do loop
-    string payload = "Requisicao #" + str(req) + " processada com sucesso";
-    
-    // Recicla toda a memória temporária da iteração em O(1)
-    heap_rewind(checkpoint);
-}
-```
-
----
-
-## Capítulo 12: IA Soberana — Formato Binário `.kzm`, Compilador AOT de 7 Fases e Inferência SIMD AVX2
-
-A Kaz 1.6.0 é a primeira linguagem de programação de propósito geral projetada com um **motor nativo de inferência de Grandes Modelos de Linguagem (LLMs)** integrado diretamente à sua biblioteca padrão e ao seu compilador AOT.
-
-### 12.1 O Problema dos Formatos Tradicionais de IA
-
-Servir modelos Transformer modernos (como **OLMo-2**, **Llama-3**, **Qwen** ou **Mistral**) em Python/PyTorch exige gigabytes de dependências C++/CUDA e carrega arquivos `.safetensors` inteiros para a memória RAM antes de iniciar a primeira inferência.
-
-A solução da Kaz 1.6.0 é composta por três tecnologias proprietárias:
-1. **O Formato Binário `.kzm` (Kaz Model Format v2):** Projetado para mapeamento direto de páginas do kernel (`mmap`) com alinhamento de 64 bytes compatível com registradores SIMD AVX2/AVX-512 e **0 MB de alocação inicial em RAM**.
-2. **Quantização Não-Linear em Blocos (`KZQ4` e `KZQ8`):** Reduz modelos `BF16`/`FP32` em até **75%** preservando a acurácia semântica.
-3. **O Compilador AOT de Modelos em 7 Fases (`compiler/ai/`):** Escrito em Kaz, lê modelos `.safetensors` e gera arquivos `.kzm` e código AOT especializado para a topologia exata do modelo.
-
-### 12.2 Especificação Binária do Formato `.kzm` (v2)
-
-```text
-+=======================================================================+
-| 1. HEADER GLOBAL (36 Bytes)                                           |
-|    - Magic Bytes (4B): "KZM\0" (0x4B, 0x5A, 0x4D, 0x00)               |
-|    - Version (4B u32): 2 (Suporte a Quantização KZQ4/KZQ8)            |
-|    - Hyperparameters (7 x 4B u32):                                    |
-|      dim, hidden_dim, n_layers, n_heads, n_kv_heads, vocab_size,      |
-|      max_seq_len                                                      |
-+=======================================================================+
-| 2. METADADOS & TOKENIZADOR BPE EMBARCADO                              |
-|    - JSON de Arquitetura (rope_theta, rms_norm_eps, tie_embeddings)   |
-|    - Tabela de Vocabulário BPE (vocab_size entradas UTF-8 + scores)   |
-+=======================================================================+
-| 3. DIRETÓRIO DE TENSORES (Tensor Index Table)                         |
-|    - Nome do Tensor | Shape | Dtype (0=F32, 1=KZQ8, 2=KZQ4)           |
-|    - Offset Absoluto de 64 bits no arquivo | Tamanho em Bytes         |
-+=======================================================================+
-| 4. BLOCO DE DADOS ALINHADO (64-Byte Cache-Line Aligned Payload)       |
-|    - Mapeado diretamente na memória virtual via mmap() sob demanda    |
-+=======================================================================+
-```
-
-#### Estrutura dos Blocos de Quantização `KZQ4` e `KZQ8`
-
-- **`KZQ8` (8-bit Block Quantization — 36 bytes por bloco de 32 pesos):**
-  - `scale` (`f32`, 4 bytes): $\text{scale} = \frac{\max(|W_i|)}{127.0}$
-  - `quants` (`32 x i8`, 32 bytes): $q_i = \text{round}(W_i / \text{scale}) \in [-127, 127]$
-- **`KZQ4` (4-bit Symmetric Block Quantization — 20 bytes por bloco de 32 pesos):**
-  - `scale` (`f32`, 4 bytes): $\text{scale} = \frac{\max(|W_i|)}{7.0}$
-  - `nibbles` (`16 x u8`, 16 bytes): Dois pesos de 4 bits empacotados por byte (nibble baixo $q_{2k} + 8$, nibble alto $q_{2k+1} + 8$).
-  - **Taxa de Compressão:** De 128 bytes (`32 x f32`) para **20 bytes** (**6,4x menor que FP32** e **3,2x menor que BF16**).
-
-### 12.3 O Compilador AOT de Modelos de IA em 7 Fases (`compiler/ai/`)
-
-Localizado em `compiler/ai/`, o pipeline transforma pesos brutos em motores de inferência otimizados através de 7 fases modulares:
-
-| Fase | Arquivo | Responsabilidade Técnica |
-| :--- | :--- | :--- |
-| **Fase 1** | `phase1_ingest.kaz` | Ingestão binária de `.safetensors`, validação do cabeçalho JSON de 64 bits e extração do catálogo de tensores |
-| **Fase 2** | `phase2_graph.kaz` | Construção do Grafo Computacional Estático (DAG) e inferência automática da topologia (`n_layers`, `dim`, `n_heads`, `n_kv_heads`) |
-| **Fase 3** | `phase3_fusion.kaz` | Fusão de Operadores (*Operator Fusion*): funde `RMSNorm + Linear` e blocos `SwiGLU (Gate + Up + SiLU)` para eliminar leituras intermediárias de RAM |
-| **Fase 4** | `phase4_memory_plan.kaz` | Planejamento Estático de Arena de Memória: calcula offsets exatos de `KV-Cache` e buffers de ativação com **zero `malloc` durante o decode** |
-| **Fase 5** | `phase5_quantize.kaz` | Calibração de escala por bloco de 32 pesos, empacotamento nibble-a-nibble `KZQ4`/`KZQ8` e alinhamento de páginas de 64 bytes |
-| **Fase 6** | `phase6_codegen.kaz` | Geração de Código Nativo AOT (`x86-64` AVX2 + FMA3) com loops desenrolados (*loop unrolling*) para as dimensões exatas das camadas do modelo |
-| **Fase 7** | `phase7_kzm_export.kaz` | Empacotamento soberano do artefato final `.kzm` com verificação de integridade estrutural |
-
-### 12.4 Usando o Módulo `model` para Inferência de LLMs em Kaz
-
-```kaz
-import "model";
-
-// 1. Carrega o modelo OLMo-2-1B quantizado em KZQ4 via mmap (0 MB de cópia em RAM, < 5 ms)
-int m = model_load("models/olmo-2-1b-kzq4.kzm");
-
-// 2. Tokeniza o prompt usando o vocabulário BPE embarcado no próprio arquivo .kzm
-int[] tokens = model_tokenize(m, "Explique a arquitetura do compilador Kaz:");
-
-// 3. Aloca o estado persistente de KV-Cache para atenção autoregressiva O(1) por token
-int kv = kv_cache_create(m);
-
-// 4. Loop de geração de tokens (Prefill + Decode acelerado por AVX2)
-int pos = 0;
-for (int i = 0; i < len(tokens); i++) {
-    float[] logits = model_forward(m, tokens[i], pos, kv);
-    pos++;
-}
-```
-
-### 12.5 Benchmarks Reais Verificados (Motor SIMD AVX2 e Modelo OLMo-2-1B)
-
-Todos os benchmarks abaixo são executáveis e reproduzíveis diretamente no repositório oficial (`tests/ai/benchmark_aot_vs_vm.kaz`, `examples/ai/test_olmo_simd_speed.kaz` e `examples/ai/benchmark_100q.kaz`):
-
-#### 1. Aceleração Matricial Nativa AVX2 vs. Loop Escalar na VM (`tests/ai/benchmark_aot_vs_vm.kaz`)
-
-| Operação Transformer (OLMo-2-1B) | Dimensão da Matriz | VM Escalar (Puro) | Kernel Nativo AVX2 + FMA3 | Speedup Real |
-| :--- | :--- | :--- | :--- | :--- |
-| Projeção de Atenção (`W_q / W_o`) | `1024 x 1024` | 152,00 ms | **0,24 ms** | **624x mais rápido** |
-| Projeção Oculta (`2048 x 2048`) | `2048 x 2048` | 616,00 ms | **0,22 ms** | **2.752x mais rápido** |
-| Projeção FFN + Vocabulário | `16384 x 2048` | 4.922,00 ms | **0,76 ms** | **6.485x mais rápido** |
-| **LM Head Completo do OLMo-2** | **`100.352 x 2048`** | ~30.100,00 ms | **15,00 ms** | **~2.006x mais rápido** |
-
-#### 2. Comparativo do Modelo Completo `OLMo-2-0425-1B-Instruct` (CPU Inference)
-
-| Formato / Variante do Modelo | Tamanho em Disco | Tempo de Carregamento (`mmap`) | Consumo Inicial de RAM | Throughput de Geração (CPU AVX2) |
-| :--- | :--- | :--- | :--- | :--- |
-| HuggingFace `.safetensors` (`BF16`) | 2,80 GB | ~1.850 ms | ~2.900 MB | Baseline PyTorch CPU |
-| **Kaz `.kzm` (`FP32` Nativo)** | 5,50 GB | **< 5 ms** | **0 MB (Demand Paged)** | 3,4 tokens/s |
-| **Kaz `.kzm` (`KZQ8` — 8 bits)** | **1,50 GB** | **< 5 ms** | **0 MB (Demand Paged)** | 6,8 tokens/s |
-| **Kaz `.kzm` (`KZQ4` — 4 bits)** | **872 MB** | **< 5 ms** | **0 MB (Demand Paged)** | **9,3+ tokens/s** |
-
----
-
-## Apêndice A: Mapa de Diretórios do Repositório Oficial
-
-```text
-kaz/
-├── Cargo.toml                     # Manifesto do compilador Host / VM / JIT / Stdlib em Rust
-├── src/                           # Código-fonte do Host Compiler, VM Bytecode, JIT e 14 módulos Stdlib
-├── compiler/                      # Compilador Kaz Self-Hosted (escrito 100% em Kaz)
-│   ├── frontend/                  # Lexer, Parser e AST
-│   ├── sema/                      # Analisador Semântico e Type Checker
-│   ├── ir/                        # Representação Intermediária (IR)
-│   ├── backend/
-│   │   ├── x86_64/                # Gerador de instruções nativas x86-64
-│   │   ├── elf64/                 # Emissor binário direto Linux ELF64 (zero linker)
-│   │   └── pe64/                  # Emissor binário direto Windows PE32+ .exe (zero linker)
-│   ├── ai/                        # Compilador AOT de Modelos de IA em 7 Fases (.safetensors -> .kzm)
-│   └── driver/                    # Orquestrador de compilação e CLI self-hosted
-├── tools/
-│   ├── aot_soberano.kaz           # Compilador AOT unificado multi-target (Linux ELF64 & Windows PE32+)
-│   └── inspectors/                # Utilitários de inspeção binária (ELF64, PE32+, KZM)
-├── tests/                         # Suíte de testes automatizados da linguagem e do motor de IA
-│   └── ai/                        # Testes unitários e benchmarks das 7 fases do compilador de IA
-├── examples/                      # Exemplos práticos e scripts de inferência OLMo-2 (.kzm)
-└── docs/                          # Documentação Oficial Centralizada
-    ├── THE_KAZ_BOOK.md            # The Official Kaz Programming Language Book (English v1.6.0)
-    └── O_LIVRO_KAZ.pt-BR.md       # O Livro Oficial da Linguagem Kaz (Português v1.6.0)
-```
-
----
-
-*© 2026 Armando Soares & Projeto Kazlang. Distribuído sob licença MIT. Construído com soberania técnica.*
+*Construído e validado contra `kaz 1.7.0 (self-hosted x86-64)`. Todo bloco ` ```kaz ` deste livro é validado diretamente por `scripts/test_doctests.py`.*

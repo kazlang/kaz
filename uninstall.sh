@@ -1,78 +1,61 @@
 #!/usr/bin/env bash
-# ============================================================================
-#   Desinstalador Oficial da Linguagem Kaz para Linux & macOS
-#   Propriedade Intelectual (c) 2026 Armando Soares
-# ============================================================================
+# ==============================================================================
+#   Kaz Programming Language — Official Linux Uninstaller
+#   Copyright (c) 2026 Armando Soares. All rights reserved.
+# ==============================================================================
+set -euo pipefail
 
 echo "========================================================"
-echo "     Desinstalador Oficial da Linguagem Kaz             "
+echo "     Kaz Programming Language — Official Uninstaller    "
 echo "========================================================"
 echo ""
 
-# 1. Encerrar processos em execucao
-echo "[1/4] Verificando processos em execucao..."
+echo "[1/4] Stopping running Kaz processes..."
 pkill -x kaz 2>/dev/null || true
-echo "  OK: Nenhum processo kaz ativo."
+pkill -x kaz-lsp 2>/dev/null || true
+pkill -x kaz_ai 2>/dev/null || true
+echo "  OK: No active Kaz processes."
 
-# 2. Remover diretorio de instalacao
 echo ""
-echo "[2/4] Removendo arquivos do Kaz..."
+echo "[2/4] Removing ~/.kaz installation directory..."
 INSTALL_DIR="${HOME}/.kaz"
 if [ -d "${INSTALL_DIR}" ]; then
     rm -rf "${INSTALL_DIR}"
-    echo "  OK: Diretorio ${INSTALL_DIR} removido com sucesso."
+    echo "  OK: Removed ${INSTALL_DIR}"
 else
-    echo "  OK: Diretorio de instalacao nao encontrado (ja removido)."
+    echo "  OK: ${INSTALL_DIR} not found (already removed)."
 fi
 
-# 3. Remover do PATH nos arquivos de configuracao do shell
 echo ""
-echo "[3/4] Removendo Kaz do PATH..."
+echo "[3/4] Cleaning PATH and KAZ_HOME from shell profiles..."
 SHELL_FILES=("${HOME}/.bashrc" "${HOME}/.zshrc" "${HOME}/.bash_profile" "${HOME}/.profile")
-CLEANED_COUNT=0
-
 for rc in "${SHELL_FILES[@]}"; do
-    if [ -f "${rc}" ] && grep -q '\.kaz/bin' "${rc}"; then
-        grep -v '\.kaz/bin' "${rc}" > "${rc}.kaz_tmp" && mv "${rc}.kaz_tmp" "${rc}"
-        echo "  OK: Entrada do PATH removida de ${rc}"
-        CLEANED_COUNT=$((CLEANED_COUNT + 1))
+    if [ -f "${rc}" ] && grep -qE '\.kaz/bin|KAZ_HOME="\$HOME/\.kaz"' "${rc}"; then
+        grep -vE '\.kaz/bin|KAZ_HOME="\$HOME/\.kaz"' "${rc}" > "${rc}.kaz_tmp" && mv "${rc}.kaz_tmp" "${rc}"
+        echo "  OK: Cleaned ${rc}"
     fi
 done
 
-if [ ${CLEANED_COUNT} -eq 0 ]; then
-    echo "  OK: Nenhuma entrada encontrada no PATH dos arquivos de shell."
-fi
-
-# 4. Remover extensoes instaladas de IDEs
 echo ""
-echo "[4/4] Removendo extensoes de IDEs..."
+echo "[4/4] Removing VS Code / Lumina IDE extensions..."
 IDE_DIRS=(
     "${HOME}/.vscode/extensions"
     "${HOME}/.vscode-insiders/extensions"
     "${HOME}/.lumina-editor/extensions"
     "${HOME}/.lumina-editor-dev/extensions"
 )
-
-REMOVED_EXT=0
 for dir in "${IDE_DIRS[@]}"; do
     if [ -d "${dir}" ]; then
         for match in "${dir}"/*kaz-language*; do
             if [ -d "${match}" ]; then
                 rm -rf "${match}"
-                echo "  OK: Extensao removida de ${match}"
-                REMOVED_EXT=$((REMOVED_EXT + 1))
+                echo "  OK: Removed ${match}"
             fi
         done
     fi
 done
 
-if [ ${REMOVED_EXT} -eq 0 ]; then
-    echo "  OK: Nenhuma extensao de IDE encontrada para remover."
-fi
-
 echo ""
 echo "========================================================"
-echo "  Desinstalacao concluida com sucesso!"
-echo "  O sistema esta limpo e pronto para uma nova instalacao."
+echo "  Kaz has been cleanly uninstalled."
 echo "========================================================"
-echo ""

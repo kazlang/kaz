@@ -1,220 +1,273 @@
-# Standard Library Reference (Stdlib v1.6.0) 📚
+# Standard Library Reference (Stdlib v1.7.0-stable) 📚
 
-> 📚 **Unified Reference:** For the complete 12-chapter book covering all 14 native Stdlib modules (including the `model` `.kzm` AI inference module), read **[The Official Kaz Programming Language Book (THE_KAZ_BOOK.md)](THE_KAZ_BOOK.md)** ([Português: O_LIVRO_KAZ.pt-BR.md](O_LIVRO_KAZ.pt-BR.md)).
+> 📚 **Unified Reference:** For the complete 12-chapter book covering all Standard Library modules, Sovereign AOT compilation, `kaz-lsp`, and the `.kzm` AI engine, read **[The Official Kaz Programming Language Book (THE_KAZ_BOOK.md)](THE_KAZ_BOOK.md)** ([Português: O_LIVRO_KAZ.pt-BR.md](O_LIVRO_KAZ.pt-BR.md)).
 
-The Kaz Standard Library provides built-in native modules compiled directly into the binary with zero external dependencies.
+Every function documented here is statically compiled into your native binary from `libkazrt_core.a` (plus `libkazrt_db.a` when `db.*` is used, and `libkazrt_ai.a` when `.kzm`/Vulkan AI builtins are used). Both flat builtin names (`json_parse`) and namespace forms (`json.parse`) are supported.
 
 ---
 
 ## 📑 Available Modules
 
-1. [Input, Output & Assertions (`io`)](#1-input-output--assertions-io)
+1. [Console, Binary Stdio & Assertions (`io`)](#1-console-binary-stdio--assertions-io)
 2. [Type Conversions (`convert`)](#2-type-conversions-convert)
-3. [Mathematics (`math.*`)](#3-mathematics-math)
-4. [String Manipulation (`str`)](#4-string-manipulation-str)
-5. [Arrays and Collections (`arr`)](#5-arrays-and-collections-arr)
-6. [Modern Filesystem (`fs.*`)](#6-modern-filesystem-fs)
-7. [Cryptography & Hashes (`crypto.*`)](#7-cryptography--hashes-crypto)
+3. [Mathematics (`math.*` & Builtins)](#3-mathematics-math--builtins)
+4. [Strings & `StringBuilder` (`str.*`)](#4-strings--stringbuilder-str)
+5. [Arrays & Sets (`arr_*` & `Set[T]`)](#5-arrays--sets-arr_--sett)
+6. [Filesystem & Streaming (`fs.*` / `file_*`)](#6-filesystem--streaming-fs--file_)
+7. [Cryptography & Security (`crypto.*`)](#7-cryptography--security-crypto)
 8. [Regular Expressions (`regex.*`)](#8-regular-expressions-regex)
 9. [Networking & HTTP (`net.*`)](#9-networking--http-net)
 10. [Embedded SQLite Database (`db.*`)](#10-embedded-sqlite-database-db)
 11. [JSON Serialization & Parsing (`json.*`)](#11-json-serialization--parsing-json)
-12. [Time and System (`time.*`)](#12-time-and-system-time)
-13. [Native Hooks & Modding (`hook.*`)](#13-native-hooks--modding-hook)
-14. [AI Engine, Tensors & Models (`model` / `.kzm`)](#14-ai-engine-tensors--models-model--kzm)
+12. [Time & Process Control (`time.*` / `sys_*`)](#12-time--process-control-time--sys_)
+13. [Concurrency (`thread_*`, `mutex_*`, `chan_*`)](#13-concurrency-thread_-mutex_-chan_)
+14. [Raw Buffers, Arenas & AI Engine (`buf_*`, `arena_*`, `kzm_*`)](#14-raw-buffers-arenas--ai-engine-buf_-arena_-kzm_)
 
 ---
 
-## 1. Input, Output & Assertions (`io`)
+## 1. Console, Binary Stdio & Assertions (`io`)
 
-### `println(...args)`
-Prints formatted arguments to standard output followed by a newline:
-```rust
-println("Value:", 42, true);
-```
+- `println(...args)` / `runoff(...args)`: Prints formatted values with trailing newline (`println` to `stdout`, `runoff` to `stderr` for compiler/diagnostic output).
+- `print(...args)`: Prints to `stdout` without newline.
+- `read_line(): string`: Reads one trimmed line from `stdin` (or `"__TERMIKAZ_EOF__"` on EOF).
+- `stdin_read_line(): string`: Binary-safe line reader preserving `\n` (`""` strictly on EOF).
+- `stdin_read_exact(int n): string`: Binary-safe read of up to `n` bytes (capped at 16 MiB).
+- `stdout_write(string s): int`: Binary-safe write directly to `stdout` + flush (used by JSON-RPC / `kaz-lsp`).
+- `assert(bool cond, string msg?)`: Triggers panic `Erro de execucao (<file>:<line>): erro de assertion` (catchable by `try/catch`).
 
-### `print(...args)`
-Prints formatted arguments to standard output without appending a newline:
-```rust
-print("Processing: ");
-```
-
-### `input(prompt: string) -> string`
-Displays a prompt and reads a line from standard input:
-```rust
-let name = input("Enter your name: ");
-```
-
-### `args() -> [string]`
-Returns the command-line arguments passed to the script:
-```rust
-let params = args();
-```
-
-### `assert(condition: bool, message: string)`
-Terminates execution with an assertion failure if `condition` is false:
-```rust
-assert(x > 0, "x must be positive");
+```kaz
+function main() {
+    print("Status: ");
+    println("OK");
+    assert(10 + 5 == 15, "math assertion");
+}
 ```
 
 ---
 
 ## 2. Type Conversions (`convert`)
 
-- `to_string(val: any) -> string`: Converts any value to its string representation.
-- `to_int(val: any) -> int`: Parses strings, floats, or booleans to an integer.
-- `to_float(val: any) -> float`: Parses strings or integers to a 64-bit float.
-- `to_bool(val: any) -> bool`: Converts truthy/falsy values to a boolean.
+- `to_string(any v): string`
+- `to_int(any v): int`
+- `to_float(any v): float`
+- `to_char(int code): char` / `to_char_code(char c): int`
+- `f32_to_bits(float v): int` / `f32_from_bits(int b): float`
+- `f64_to_bits(float v): int` / `f64_from_bits(int b): float`
+
+```kaz
+function main() {
+    int n = to_int("42");
+    float f = to_float("3.5");
+    string s = to_string(n);
+    assert(n == 42 && f > 3.4 && s == "42", "conversions failed");
+}
+```
 
 ---
 
-## 3. Mathematics (`math.*`)
+## 3. Mathematics (`math.*` & Builtins)
 
-- `math.sqrt(n: float) -> float`: Returns the square root.
-- `math.pow(base: float, exp: float) -> float`: Calculates exponentiation.
-- `math.sin(rad: float) -> float`: Trigonometric sine.
-- `math.cos(rad: float) -> float`: Trigonometric cosine.
-- `math.tan(rad: float) -> float`: Trigonometric tangent.
-- `math.abs(n: float) -> float`: Returns the absolute value.
-- `math.floor(n: float) -> float`: Rounds down to the nearest integer.
-- `math.ceil(n: float) -> float`: Rounds up to the nearest integer.
-- `math.round(n: float) -> float`: Rounds to the nearest integer.
-- `math.min(a: float, b: float) -> float`: Returns the smaller value.
-- `math.max(a: float, b: float) -> float`: Returns the larger value.
-- `math.PI`: The mathematical constant $\pi$ (`3.141592653589793`).
-- `math.E`: Euler's constant $e$ (`2.718281828459045`).
+- `math_sqrt(float x)` (`sqrt`), `math_pow(float b, float e)` (`pow`), `math_abs(x)` (`abs`), `math_floor`, `math_ceil`, `math_round`, `math_min`, `math_max`, `math_sin`, `math_cos`, `math_tan`, `math_exp`, `math_log` (also callable via `math.*`).
+- `math_random(): float`: OS CSPRNG-backed uniform float in `[0.0, 1.0)`.
+
+```kaz
+function main() {
+    float r = math.sqrt(81.0);
+    float rnd = math.random();
+    assert(r == 9.0 && rnd >= 0.0 && rnd < 1.0, "math failed");
+}
+```
 
 ---
 
-## 4. String Manipulation (`str`)
+## 4. Strings & `StringBuilder` (`str.*`)
 
-- `len(s: string) -> int`: Returns the string length in bytes.
-- `str.trim(s: string) -> string`: Strips leading and trailing whitespace.
-- `str.to_upper(s: string) -> string`: Converts characters to uppercase.
-- `str.to_lower(s: string) -> string`: Converts characters to lowercase.
-- `str.split(s: string, delimiter: string) -> [string]`: Splits a string by delimiter.
-- `str.join(arr: [string], separator: string) -> string`: Joins array elements into a string.
-- `str.replace(s: string, target: string, replacement: string) -> string`: Replaces occurrences of a substring.
-- `str.starts_with(s: string, prefix: string) -> bool`: Checks prefix.
-- `str.ends_with(s: string, suffix: string) -> bool`: Checks suffix.
-- `str.contains(s: string, sub: string) -> bool`: Checks if substring exists.
-- `str.slice(s: string, start: int, end: int) -> string`: Extracts a substring.
+- `len(s)` / `str_len(s)`, `str_chars(s)` (UTF-8 codepoints 1–4 bytes), `str_join(arr, sep)`, `str_format(fmt, args)`, `str_split(s, sep)`, `str_trim(s)`, `str_upper(s)`, `str_lower(s)`, `str_replace(s, old, new)`, `str_starts_with(s, pfx)`, `str_ends_with(s, sfx)`, `str_contains(s, sub)`, `str_substring(s, start, end)`, `str_index_of(s, sub)`, `str_byte_at(s, idx)`, `str_from_char(code)`.
+- `sb_new()`, `sb_append(sb, s)`, `sb_append_byte(sb, b)`, `sb_append_int(sb, n)`, `sb_finish(sb)`.
 
----
-
-## 5. Arrays and Collections (`arr`)
-
-- `push(arr: [T], item: T)`: Appends an item to the end of an array.
-- `pop(arr: [T]) -> T`: Removes and returns the last element.
-- `len(arr: [T]) -> int`: Returns array element count.
-- `clear(arr: [T])`: Clears all elements from the array.
-- `reverse(arr: [T])`: Reverses array elements in place.
+```kaz
+function main() {
+    array[string] parts = str.split("  Kaz,1.7,LSP  ", ",");
+    assert(parts.len == 3 && str.trim(parts[0]) == "Kaz", "str failed");
+    int sb = sb_new();
+    sb_append(sb, "v");
+    sb_append_int(sb, 17);
+    assert(sb_finish(sb) == "v17", "sb failed");
+}
+```
 
 ---
 
-## 6. Modern Filesystem (`fs.*`)
+## 5. Arrays & Sets (`arr_*` & `Set[T]`)
 
-- `fs.read_to_string(path: string) -> string`: Reads an entire file as a UTF-8 string.
-- `fs.write_string(path: string, content: string)`: Writes or overwrites a file.
-- `fs.append_string(path: string, content: string)`: Appends text to a file.
-- `fs.exists(path: string) -> bool`: Checks whether a file or directory exists.
-- `fs.is_file(path: string) -> bool`: Checks if path is a file.
-- `fs.is_dir(path: string) -> bool`: Checks if path is a directory.
-- `fs.remove_file(path: string)`: Deletes a file.
-- `fs.create_dir(path: string)`: Creates a new directory.
-- `fs.remove_dir_all(path: string)`: Recursively removes a directory.
-- `fs.list_dir(path: string) -> [string]`: Lists entries in a directory.
+- Arrays (`array[T]`): `arr.push(v)`, `arr.pop()`, `arr.len`, `arr_sort(arr)`, `arr_reverse(arr)`, `arr_remove(arr, idx)`, `arr_insert(arr, idx, val)`, `arr_slice(arr, start, end)`, `arr_join(arr, sep)`.
+- Sets (`Set[T]`): `set_new()`, `set_add(s, v)`, `set_has(s, v)`, `set_remove(s, v)`, `set_len(s)`, `set_values(s)`.
+
+```kaz
+function main() {
+    array[int] a = [5, 2, 8];
+    array[int] s = arr_sort(a);
+    assert(s[0] == 2 && arr_join(["a", "b"], "-") == "a-b", "arr failed");
+
+    Set[int] uniq = set_new();
+    set_add(uniq, 10);
+    set_add(uniq, 10);
+    set_add(uniq, 20);
+    assert(set_len(uniq) == 2 && set_has(uniq, 20), "set failed");
+}
+```
 
 ---
 
-## 7. Cryptography & Hashes (`crypto.*`)
+## 6. Filesystem & Streaming (`fs.*` / `file_*`)
 
-- `crypto.sha256(data: string) -> string`: Computes SHA-256 hash (hex string).
-- `crypto.md5(data: string) -> string`: Computes MD5 hash (hex string).
-- `crypto.base64_encode(data: string) -> string`: Encodes string to Base64.
-- `crypto.base64_decode(data: string) -> string`: Decodes Base64 string.
+- Whole-file & metadata: `fs_read` (`file_read`), `fs_read_bytes`, `fs_write` (`file_write`), `fs_write_bytes` (`file_write_bytes`), `fs_append`, `fs_exists` (`file_exists`), `fs_remove` (`file_delete`), `fs_mkdir`, `fs_read_dir`, `fs_copy`, `fs_size`.
+- Streaming handles: `file_open(path, mode)`, `file_read_chunk(handle, max_bytes)`, `file_write_chunk(handle, data)`, `file_close(handle)`.
+
+```kaz
+function main() {
+    assert(!fs.exists("/tmp/__kaz_missing_doc_check__"), "fs_exists failed");
+}
+```
+
+---
+
+## 7. Cryptography & Security (`crypto.*`)
+
+- `crypto_sha256(s)`, `crypto_md5(s)`, `crypto_hmac_sha256(key, msg)`
+- `crypto_base64_encode(s)`, `crypto_base64_decode(s)`
+- `crypto_random_bytes(n)`: CSPRNG bytes (`getrandom` Linux / `BCryptGenRandom` Win64)
+- `crypto_const_time_equal(a, b)`: Constant-time comparison resistant to timing attacks.
+
+```kaz
+function main() {
+    string h = crypto.sha256("kaz");
+    string mac = crypto.hmac_sha256("secret", "payload");
+    assert(len(h) == 64 && len(mac) == 64, "hash length failed");
+    assert(crypto.const_time_equal(h, h), "const time failed");
+}
+```
 
 ---
 
 ## 8. Regular Expressions (`regex.*`)
 
-- `regex.is_match(pattern: string, text: string) -> bool`: Checks whether regex matches.
-- `regex.find(pattern: string, text: string) -> string`: Returns first regex match.
-- `regex.find_all(pattern: string, text: string) -> [string]`: Returns all matching occurrences.
-- `regex.replace(pattern: string, text: string, rep: string) -> string`: Replaces regex matches.
+Backed by POSIX `<regex.h>` on Linux and a pure-C Thompson NFA engine on Windows (`depth <= 64`, `{m,n}`, character classes, `REG_NOTBOL` and zero-length anchor protection).
+
+- `regex_match(pat, text): bool` (`regex.match`)
+- `regex_find(pat, text): string` (`regex.find`)
+- `regex_replace(pat, text, repl): string` (`regex.replace`)
+
+```kaz
+function main() {
+    assert(regex.match("^[a-z]+-[0-9]+$", "kaz-170"), "regex match failed");
+    assert(regex.find("[0-9]+", "v1.7.0-stable") == "1", "regex find failed");
+    assert(regex.replace("[0-9]+", "v1_2", "X") == "vX_X", "regex replace failed");
+}
+```
 
 ---
 
 ## 9. Networking & HTTP (`net.*`)
 
-- `net.http_get(url: string) -> string`: Performs an HTTP GET request and returns the body string.
-- `net.http_post(url: string, body: string, content_type: string) -> string`: Sends an HTTP POST request.
-- `net.tcp_connect(host: string, port: int) -> Connection`: Opens a raw TCP stream connection.
-- `net.tcp_listen(host: string, port: int) -> Listener`: Binds a TCP listener socket.
+- HTTP client: `net_http_get(url): string`, `net_http_post(url, body, content_type?): string` (with strict CRLF/control-byte header-injection validation).
+- TCP sockets: `net_tcp_listen(host, port)`, `net_tcp_port(listener)`, `net_tcp_accept(listener)`, `net_tcp_connect(host, port)`, `net_tcp_read(sock, max_bytes)`, `net_tcp_write(sock, data)`, `net_tcp_close(sock)`.
+
+```kaz
+function main() {
+    // Rejects CRLF injection at protocol validation layer
+    string res = net.http_get("http://127.0.0.1\r\nInjected: 1/");
+    assert(res == "", "CRLF guard failed");
+}
+```
 
 ---
 
 ## 10. Embedded SQLite Database (`db.*`)
 
-Zero-setup embedded SQLite database engine:
+Automatically links `libkazrt_db.a` (`-lsqlite3` on Linux, dynamic `sqlite3.dll` on Windows) only when `db_*` calls appear in the program.
 
-```rust
-let conn = db.open("data.db");
-db.execute(conn, "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT);");
-db.execute(conn, "INSERT INTO users (name) VALUES ('Armando');");
+- `db_open(path): int`
+- `db_exec(handle, sql): int`
+- `db_query(handle, sql): array[map[string, string]]`
+- `db_close(handle): bool`
 
-let rows = db.query(conn, "SELECT id, name FROM users;");
-for row in rows {
-    println("User:", row.id, row.name);
+```kaz
+function main() {
+    int conn = db.open(":memory:");
+    db.exec(conn, "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT);");
+    db.exec(conn, "INSERT INTO users (name) VALUES ('Armando');");
+    array[map[string, string]] rows = db.query(conn, "SELECT id, name FROM users;");
+    assert(rows.len == 1 && rows[0]["name"] == "Armando", "db_query failed");
+    assert(db.close(conn), "db_close failed");
 }
-db.close(conn);
 ```
 
 ---
 
 ## 11. JSON Serialization & Parsing (`json.*`)
 
-- `json.parse(payload: string) -> any`: Parses a JSON string into Kaz maps, arrays, or primitive types.
-- `json.stringify(value: any) -> string`: Serializes a Kaz structure into a compact JSON string.
-- `json.pretty(value: any) -> string`: Serializes a Kaz structure into formatted, indented JSON.
+- `json_parse(raw): any` (`json.parse`): Returns nested `map[string, any]`, `array[any]`, `int`, `float`, `bool`, `string`, or `null` on invalid JSON.
+- `json_stringify(val): string` (`json.stringify`): Serializes maps, arrays, structs (`KAZKINDS` metadata), and primitives cleanly.
+
+```kaz
+function main() {
+    any doc = json.parse("{\"tool\":\"kaz-lsp\",\"ver\":\"1.7.0\",\"ok\":true}");
+    assert(doc != null && doc["tool"] == "kaz-lsp" && doc["ok"] == true, "json failed");
+    string out = json.stringify(doc);
+    assert(str.contains(out, "\"tool\":\"kaz-lsp\""), "stringify failed");
+}
+```
 
 ---
 
-## 12. Time and System (`time.*`)
+## 12. Time & Process Control (`time.*` / `sys_*`)
 
-- `time_now_us() -> int`: Monotonic microsecond-precision high-resolution timestamp.
-- `time_now_ms() -> int`: Current UNIX timestamp in milliseconds.
-- `time_now_secs() -> float`: Current UNIX timestamp in fractional seconds.
-- `sleep_ms(ms: int) -> void`: Suspends execution for the given duration in milliseconds.
+- `time_now_us()`, `time_now_ms()`, `time_now_secs()`, `sleep_ms(ms)`
+- `time_format_iso8601(ms): string`, `time_parse_iso8601(iso): int` (calendar & leap-year validated)
+- `env_get(name)`, `args_len()`, `argv(i)`, `sys_getcwd()`, `sys_chdir(p)`, `sys_exec(argv_arr)`, `sys_run(cmd)`, `sys_exit(code)`.
 
----
-
-## 13. Native Hooks & Modding (`hook.*`)
-
-In-process event bus for modular extensions and plugin systems without external package dependencies:
-- `hook.register(event: string, handler_fn: string) -> void`: Subscribes a function to an event.
-- `hook.has(event: string) -> bool`: Checks if any handler is listening to the event.
-- `hook.list(event: string) -> array`: Lists all registered handlers for the event.
-- `hook.clear(event: string) -> void`: Clears registered handlers.
+```kaz
+function main() {
+    string iso = time.format_iso8601(0);
+    int parsed = time.parse_iso8601("2026-12-08T12:00:00Z");
+    assert(iso == "1970-01-01T00:00:00Z" && parsed > 0, "time iso8601 failed");
+}
+```
 
 ---
 
-## 14. AI Engine, Tensors & Models (`model` / `.kzm`)
+## 13. Concurrency (`thread_*`, `mutex_*`, `chan_*`)
 
-The native AI subsystem provides sovereign inference for local LLMs via the `.kzm` (Kaz Model Format) and HuggingFace `.safetensors`, featuring quantized kernels (KZQ-8, KZQ-4B, KZQ-4S, KZQ-2X) and parallel lock-free AVX2 SIMD acceleration:
+- `thread_spawn(fn, arg?)`, `thread_join(handle): int` (compile-time ABI guard rejects `float` parameters and `float`/managed returns).
+- `mutex_new()`, `mutex_lock(m)`, `mutex_unlock(m)`, `mutex_free(m)`.
+- `chan_new(cap?)`, `chan_send(ch, val)`, `chan_recv(ch)`, `chan_close(ch)`, `chan_free(ch)`.
 
-- `kzm_open(path: string) -> int`: Opens a memory-mapped `.kzm` model file and returns the handle.
-- `kzm_header(handle: int) -> map`: Returns architecture configuration (layers, heads, dimensions, vocab).
-- `kzm_tensor_names(handle: int) -> array[string]`: Lists all weight tensor keys.
-- `kzm_tensor_info(handle: int, name: string) -> map`: Returns shape, quantization type (`KZQ-4B`, `KZQ-8`, etc.), and offset.
-- `kzm_convert_safetensors(src: string, dst: string) -> bool`: Converts HuggingFace `.safetensors` to `.kzm`.
-- `quantize_kzm_file(src: string, dst: string, mode: string) -> bool`: Quantizes weights to `KZQ-4B` or `KZQ-8`.
-- `vec_dot_f32(a: buffer, b: buffer) -> float`: High-speed AVX2 dot product.
-- `mat_vec_mul_auto(w: buffer, x: buffer, rows: int, cols: int) -> buffer`: Multi-threaded quantized GEMM.
-- `rms_norm_f32(x: buffer, w: buffer, eps: float) -> buffer`: Root Mean Square layer normalization.
-- `silu_mul_f32(gate: buffer, up: buffer) -> buffer`: SwiGLU / SiLU activation for FFN layers.
-- `attn_rope_gqa_f32(...) -> buffer`: Grouped Query Attention with Rotary Positional Embeddings.
-- `sample_logits_f32(logits: buffer, temp: float, top_p: float, top_k: int) -> int`: Next-token stochastic sampler.
-- `tokenizer_load(path: string) -> int`: Loads BPE/SentencePiece tokenizer.
-- `tokenizer_encode(handle: int, text: string) -> array[int]`: Converts prompt to token IDs.
-- `tokenizer_id_to_token(handle: int, id: int) -> string`: Converts token ID back to string.
+```kaz
+function worker(int x): int {
+    return x * 2;
+}
+
+function main() {
+    int th = thread_spawn(worker, 21);
+    int res = thread_join(th);
+    assert(res == 42, "thread_join failed");
+}
+```
+
+---
+
+## 14. Raw Buffers, Arenas & AI Engine (`buf_*`, `arena_*`, `kzm_*`)
+
+- **Tagged Buffers (`buf_*`):** `buf_alloc(bytes)`, `buf_free(b)`, `buf_load_u8`, `buf_load_u16_le`, `buf_load_u32_le`, `buf_load_i32_le`, `buf_load_i64_le`, `buf_load_f32_le`, `buf_load_f64_le`, and `buf_store_*`.
+- **Memory Arenas & Limits:** `heap_set_limit(bytes)`, `heap_used()`, `heap_checkpoint()`, `heap_rewind(cp)`, `arena_new(bytes)`, `arena_alloc(a, bytes)`, `arena_reset(a)`, `arena_free(a)`.
+- **AI / `.kzm` / Vulkan (`libkazrt_ai.a`):** `model_open`, `model_close`, `kzm_dim`, `kzm_layers`, `kzm_heads`, `kzm_vocab`, `kzm_tensor_ptr`, `kzm_forward_step` (via `cpu_forward_step` / `vk_forward_step`), `mat_vec_mul_auto`, `vec_dot_f32`, `rms_norm_f32`, `silu_mul_f32`, `attn_rope_gqa_f32`, `tokenizer_load`, `tokenizer_encode`, `tokenizer_decode`, `sample_token`, `lora_load`, `vk_init`, `vk_device_name`.
+
+```kaz
+function main() {
+    int b = buf_alloc(8);
+    buf_store_f32_le(b, 0, 2.5);
+    assert(buf_load_f32_le(b, 0) == 2.5, "buf f32 failed");
+    buf_free(b);
+}
+```

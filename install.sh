@@ -1,79 +1,147 @@
 #!/usr/bin/env bash
-# ============================================================================
-#   Instalador Oficial da Linguagem Kaz para Linux & macOS
-#   Propriedade Intelectual (c) 2026 Armando Soares
-# ============================================================================
+# ==============================================================================
+#   Kaz Programming Language v1.7.0-stable — Official Linux x86_64 Installer
+#   Copyright (c) 2026 Armando Soares. All rights reserved.
+# ==============================================================================
+set -euo pipefail
 
-set -e
+KAZ_VERSION="1.7.0-stable"
+TARBALL_NAME="kaz-1.7.0-linux-x86_64.tar.gz"
+INSTALL_ROOT="${HOME}/.kaz"
+BIN_DIR="${INSTALL_ROOT}/bin"
+LIB_DIR="${INSTALL_ROOT}/lib"
+STDLIB_DIR="${INSTALL_ROOT}/stdlib"
 
 echo "========================================================"
-echo "     Instalador Oficial da Linguagem Kaz                "
-echo "                 Versao 1.5.0                           "
+echo "     Kaz Programming Language — Official Installer      "
+echo "                 Version ${KAZ_VERSION}                 "
 echo "========================================================"
 echo ""
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-KAZ_BIN=""
-
-# 1. Localizar executavel pre-compilado ou compilar no ambiente de desenvolvimento
-if [ -f "${SCRIPT_DIR}/bin/kaz" ]; then
-    KAZ_BIN="${SCRIPT_DIR}/bin/kaz"
-elif [ -f "${SCRIPT_DIR}/kaz" ]; then
-    KAZ_BIN="${SCRIPT_DIR}/kaz"
-elif [ -f "${SCRIPT_DIR}/Cargo.toml" ]; then
-    echo "Ambiente com código-fonte detectado. Verificando compilação..."
-    if command -v cargo >/dev/null 2>&1; then
-        (cd "${SCRIPT_DIR}" && cargo build --release)
-        KAZ_BIN="${SCRIPT_DIR}/target/release/kaz"
-    elif [ -f "${SCRIPT_DIR}/target/release/kaz" ]; then
-        KAZ_BIN="${SCRIPT_DIR}/target/release/kaz"
-    else
-        echo "ERRO: O compilador 'cargo' nao foi encontrado no sistema."
-        exit 1
-    fi
-elif [ -f "${SCRIPT_DIR}/target/release/kaz" ]; then
-    KAZ_BIN="${SCRIPT_DIR}/target/release/kaz"
-fi
-
-if [ -z "${KAZ_BIN}" ] || [ ! -f "${KAZ_BIN}" ]; then
-    echo "ERRO: O executavel 'bin/kaz' nao foi encontrado nesta pasta."
-    echo "Certifique-se de extrair todos os arquivos do pacote oficial da linguagem Kaz."
+ARCH="$(uname -m)"
+if [ "$ARCH" != "x86_64" ] && [ "$ARCH" != "amd64" ]; then
+    echo "ERROR: Unsupported architecture '${ARCH}'. Linux x86_64 is required." >&2
     exit 1
 fi
 
-# 2. Instalar binario em ~/.kaz/bin
-INSTALL_DIR="${HOME}/.kaz/bin"
-mkdir -p "${INSTALL_DIR}"
-cp -f "${KAZ_BIN}" "${INSTALL_DIR}/kaz"
-chmod +x "${INSTALL_DIR}/kaz"
-echo "OK: Executavel copiado para ${INSTALL_DIR}/kaz"
+SCRIPT_DIR=""
+if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
 
-# 3. Configurar PATH em todos os shells detectados
+TMP_DIR=""
+cleanup() {
+    if [ -n "${TMP_DIR}" ] && [ -d "${TMP_DIR}" ]; then
+        rm -rf "${TMP_DIR}"
+    fi
+}
+trap cleanup EXIT
+
+PKG_ROOT=""
+if [ -n "${SCRIPT_DIR}" ] && [ -f "${SCRIPT_DIR}/bin/kaz" ]; then
+    PKG_ROOT="${SCRIPT_DIR}"
+    echo "Local release archive detected: ${PKG_ROOT}"
+else
+    TMP_DIR="$(mktemp -d /tmp/kaz_install.XXXXXX)"
+    ARCHIVE="${TMP_DIR}/${TARBALL_NAME}"
+    URLS=(
+        "https://github.com/kazlang/kaz/releases/download/v${KAZ_VERSION}/${TARBALL_NAME}"
+        "https://github.com/kazlang/kaz/releases/latest/download/${TARBALL_NAME}"
+        "https://kazlang.xyz/${TARBALL_NAME}"
+    )
+
+    DOWNLOADED=0
+    for url in "${URLS[@]}"; do
+        echo "Downloading ${TARBALL_NAME} from ${url}..."
+        if command -v curl >/dev/null 2>&1; then
+            if curl -fL --progress-bar "$url" -o "$ARCHIVE"; then
+                DOWNLOADED=1
+                break
+            fi
+        elif command -v wget >/dev/null 2>&1; then
+            if wget -q --show-progress "$url" -O "$ARCHIVE"; then
+                DOWNLOADED=1
+                break
+            fi
+        else
+            echo "ERROR: Neither 'curl' nor 'wget' was found. Please install one and retry." >&2
+            exit 1
+        fi
+    done
+
+    if [ "${DOWNLOADED}" -ne 1 ]; then
+        echo "ERROR: Could not download ${TARBALL_NAME}." >&2
+        echo "Download manually at: https://github.com/kazlang/kaz/releases" >&2
+        exit 1
+    fi
+
+    tar -xzf "$ARCHIVE" -C "$TMP_DIR"
+    PKG_ROOT="$(find "$TMP_DIR" -maxdepth 2 -type f -path '*/bin/kaz' -exec dirname {} \; | head -n 1 | xargs -r dirname)"
+    if [ -z "${PKG_ROOT}" ] || [ ! -f "${PKG_ROOT}/bin/kaz" ]; then
+        echo "ERROR: Extracted archive does not contain bin/kaz." >&2
+        exit 1
+    fi
+fi
+
+# 1. Install binaries, runtime libraries, and stdlib
+mkdir -p "${BIN_DIR}" "${LIB_DIR}" "${STDLIB_DIR}"
+
+cp -f "${PKG_ROOT}/bin/kaz" "${BIN_DIR}/kaz"
+chmod +x "${BIN_DIR}/kaz"
+echo "OK: Installed ${BIN_DIR}/kaz"
+
+for extra_bin in kaz_ai kaz-lsp; do
+    if [ -f "${PKG_ROOT}/bin/${extra_bin}" ]; then
+        cp -f "${PKG_ROOT}/bin/${extra_bin}" "${BIN_DIR}/${extra_bin}"
+        chmod +x "${BIN_DIR}/${extra_bin}"
+        echo "OK: Installed ${BIN_DIR}/${extra_bin}"
+    fi
+done
+
+for lib in libkazrt_core.a libkazrt_ai.a libkazrt_db.a; do
+    if [ -f "${PKG_ROOT}/lib/${lib}" ]; then
+        cp -f "${PKG_ROOT}/lib/${lib}" "${LIB_DIR}/${lib}"
+        echo "OK: Installed ${LIB_DIR}/${lib}"
+    fi
+done
+
+if [ -d "${PKG_ROOT}/stdlib" ]; then
+    rm -rf "${STDLIB_DIR}"
+    mkdir -p "${STDLIB_DIR}"
+    cp -r "${PKG_ROOT}/stdlib/." "${STDLIB_DIR}/"
+    echo "OK: Installed stdlib in ${STDLIB_DIR}"
+fi
+
+# 2. Configure PATH and KAZ_HOME in shell profiles
 PATH_LINE='export PATH="$HOME/.kaz/bin:$PATH"'
+HOME_LINE='export KAZ_HOME="$HOME/.kaz"'
 SHELL_FILES=("${HOME}/.bashrc" "${HOME}/.zshrc" "${HOME}/.bash_profile" "${HOME}/.profile")
-UPDATED_COUNT=0
+UPDATED=0
 
 for rc in "${SHELL_FILES[@]}"; do
     if [ -f "${rc}" ]; then
         if ! grep -q '\.kaz/bin' "${rc}"; then
-            echo "" >> "${rc}"
-            echo "${PATH_LINE}" >> "${rc}"
-            echo "OK: PATH adicionado em ${rc}"
-            UPDATED_COUNT=$((UPDATED_COUNT + 1))
+            printf '\n%s\n%s\n' "${HOME_LINE}" "${PATH_LINE}" >> "${rc}"
+            echo "OK: Added Kaz to PATH in ${rc}"
+            UPDATED=$((UPDATED + 1))
         fi
     fi
 done
 
-if [ ${UPDATED_COUNT} -eq 0 ]; then
-    if [ ! -f "${HOME}/.profile" ]; then
-        echo "${PATH_LINE}" > "${HOME}/.profile"
-        echo "OK: Criado ${HOME}/.profile com PATH configurado."
-    fi
+if [ "${UPDATED}" -eq 0 ] && [ ! -f "${HOME}/.profile" ]; then
+    printf '%s\n%s\n' "${HOME_LINE}" "${PATH_LINE}" > "${HOME}/.profile"
+    echo "OK: Created ${HOME}/.profile with Kaz PATH"
 fi
 
-# 4. Instalar Extensao para VS Code / Lumina IDE
-EXT_SRC="${SCRIPT_DIR}/editors/vscode"
-if [ -d "${EXT_SRC}" ]; then
+# 3. Install VS Code / Lumina IDE extension if present
+EXT_SRC=""
+if [ -d "${PKG_ROOT}/editors/vscode" ]; then
+    EXT_SRC="${PKG_ROOT}/editors/vscode"
+elif [ -n "${SCRIPT_DIR}" ] && [ -d "${SCRIPT_DIR}/editors/vscode" ]; then
+    EXT_SRC="${SCRIPT_DIR}/editors/vscode"
+fi
+
+if [ -n "${EXT_SRC}" ]; then
     IDE_TARGETS=(
         "${HOME}/.vscode/extensions/kaz-language"
         "${HOME}/.vscode-insiders/extensions/kaz-language"
@@ -81,36 +149,31 @@ if [ -d "${EXT_SRC}" ]; then
         "${HOME}/.lumina-editor-dev/extensions/kaz-language"
     )
     for ide in "${IDE_TARGETS[@]}"; do
-        parent_dir="$(dirname "${ide}")"
-        root_editor="$(dirname "${parent_dir}")"
+        root_editor="$(dirname "$(dirname "${ide}")")"
         if [ -d "${root_editor}" ]; then
+            rm -rf "${ide}"
             mkdir -p "${ide}"
-            cp -f "${EXT_SRC}/package.json" "${ide}/" 2>/dev/null || true
-            cp -f "${EXT_SRC}/language-configuration.json" "${ide}/" 2>/dev/null || true
-            cp -f "${EXT_SRC}/README.md" "${ide}/" 2>/dev/null || true
-            [ -f "${EXT_SRC}/icon.png" ] && cp -f "${EXT_SRC}/icon.png" "${ide}/" 2>/dev/null || true
-            mkdir -p "${ide}/syntaxes" && cp -rf "${EXT_SRC}/syntaxes/"* "${ide}/syntaxes/" 2>/dev/null || true
-            mkdir -p "${ide}/snippets" && cp -rf "${EXT_SRC}/snippets/"* "${ide}/snippets/" 2>/dev/null || true
-            echo "OK: Extensao instalada em ${ide}"
+            cp -r "${EXT_SRC}/." "${ide}/"
+            echo "OK: IDE extension installed in ${ide}"
         fi
     done
 fi
 
-# 5. Testar execucao
+# 4. Verify installation
 echo ""
-echo "Testando instalacao..."
-if "${INSTALL_DIR}/kaz" --version >/dev/null 2>&1; then
-    VERSION_STR="$("${INSTALL_DIR}/kaz" --version)"
-    echo "OK: ${VERSION_STR} instalado e verificado com sucesso!"
-else
-    echo "Aviso: Falha ao invocar executavel instalado."
+echo "Verifying installation..."
+if "${BIN_DIR}/kaz" --version >/dev/null 2>&1; then
+    echo "OK: $("${BIN_DIR}/kaz" --version)"
+fi
+if [ -x "${BIN_DIR}/kaz-lsp" ]; then
+    echo "OK: $("${BIN_DIR}/kaz-lsp" --version)"
 fi
 
 echo ""
 echo "========================================================"
-echo "  Instalacao concluida com sucesso!"
-echo "  Reinicie o terminal ou execute:"
+echo "  Kaz ${KAZ_VERSION} installed successfully!"
+echo "  Restart your shell or run:"
+echo "    export KAZ_HOME=\"\$HOME/.kaz\""
 echo "    export PATH=\"\$HOME/.kaz/bin:\$PATH\""
-echo "  Comandos disponiveis: kaz --help, kaz repl, kaz run <arquivo>"
+echo "  Commands: kaz --help | kaz new app | kaz run | kaz build"
 echo "========================================================"
-echo ""

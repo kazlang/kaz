@@ -2,7 +2,7 @@
     "name": "kaz-language",
     "displayName": "Kaz Programming Language",
     "description": "Suporte oficial a linguagem Kaz: Coloracao sintatica (Syntax Highlighting), snippets inteligentes e configuracao de linguagem para Lumina IDE e VS Code.",
-    "version": "1.5.0",
+    "version": "1.7.0",
     "publisher": "Kaz-Language",
     "license": "MIT",
     "repository": {
@@ -23,7 +23,11 @@
         "programming-language",
         "syntax",
         "highlighting",
-        "rust"
+        "lsp"
+    ],
+    "main": "./extension.js",
+    "activationEvents": [
+        "onLanguage:kaz"
     ],
     "contributes": {
         "languages": [
@@ -55,6 +59,21 @@
                 "language": "kaz",
                 "path": "./snippets/kaz.json"
             }
-        ]
+        ],
+        "configuration": {
+            "title": "Kaz",
+            "properties": {
+                "kaz.lsp.enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Ativa ou desativa o Language Server Protocol (kaz-lsp)."
+                },
+                "kaz.lsp.path": {
+                    "type": "string",
+                    "default": "",
+                    "description": "Caminho explícito para o executável kaz-lsp."
+                }
+            }
+        }
     }
 }
