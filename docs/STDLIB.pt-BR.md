@@ -27,7 +27,7 @@ Todas as funções aqui documentadas são compiladas estaticamente no seu binár
 
 ## 1. Console, Stdio Binário & Asserções (`io`)
 
-- `println(...args)` / `runoff(...args)`: Imprime argumentos formatados com quebra de linha (`println` em `stdout`, `runoff` em `stderr` para diagnósticos).
+- `println(...args)` / `runoff(...args)`: Imprime argumentos formatados em `stdout` com quebra de linha (`runoff` é o alias canônico de `println` em Kaz).
 - `print(...args)`: Imprime em `stdout` sem quebra de linha.
 - `read_line(): string`: Lê uma linha de `stdin` sem `\r\n` (retorna `"__TERMIKAZ_EOF__"` no EOF).
 - `stdin_read_line(): string`: Leitura binária de linha preservando `\n` (`""` somente no EOF).

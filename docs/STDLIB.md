@@ -27,7 +27,7 @@ Every function documented here is statically compiled into your native binary fr
 
 ## 1. Console, Binary Stdio & Assertions (`io`)
 
-- `println(...args)` / `runoff(...args)`: Prints formatted values with trailing newline (`println` to `stdout`, `runoff` to `stderr` for compiler/diagnostic output).
+- `println(...args)` / `runoff(...args)`: Prints formatted values to `stdout` with a trailing newline (`runoff` is the canonical Kaz output alias of `println`).
 - `print(...args)`: Prints to `stdout` without newline.
 - `read_line(): string`: Reads one trimmed line from `stdin` (or `"__TERMIKAZ_EOF__"` on EOF).
 - `stdin_read_line(): string`: Binary-safe line reader preserving `\n` (`""` strictly on EOF).
