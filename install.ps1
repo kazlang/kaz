@@ -94,20 +94,46 @@ try {
         Write-Host "OK: Installed stdlib in $StdlibDir" -ForegroundColor Green
     }
 
-    # Configure User KAZ_HOME and PATH permanently
+    # Configure User KAZ_HOME and append to User PATH safely (preserving REG_EXPAND_SZ & existing entries)
     [Environment]::SetEnvironmentVariable("KAZ_HOME", $InstallRoot, [EnvironmentVariableTarget]::User)
     $env:KAZ_HOME = $InstallRoot
 
-    $userPath = [Environment]::GetEnvironmentVariable("Path", [EnvironmentVariableTarget]::User)
-    if (-not $userPath) { $userPath = "" }
-    $parts = $userPath.Split(';', [System.StringSplitOptions]::RemoveEmptyEntries) | Where-Object {
-        $p = $_.TrimEnd('\', '/')
-        $p -ne $BinDir -and $p -ne $InstallRoot
+    $envKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment", $true)
+    if ($null -ne $envKey) {
+        try {
+            $rawObj = $envKey.GetValue("Path", $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+            $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
+            $rawStr = ""
+            if ($null -ne $rawObj) {
+                try { $kind = $envKey.GetValueKind("Path") } catch { $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString }
+                $rawStr = [string]$rawObj
+            }
+            $normBin = $BinDir.Trim().TrimEnd('\', '/')
+            $entries = New-Object 'System.Collections.Generic.List[string]'
+            $found = $false
+            foreach ($part in ($rawStr -split ';')) {
+                $t = $part.Trim()
+                if ($t.Length -eq 0) { continue }
+                if ($t.TrimEnd('\', '/').Equals($normBin, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    $found = $true
+                }
+                $entries.Add($t)
+            }
+            if (-not $found) {
+                $entries.Add($normBin)
+                $newPath = [string]::Join(';', $entries.ToArray())
+                if ($rawStr.Trim().TrimEnd(';').Length -eq 0 -or $newPath.Length -ge $rawStr.Trim().TrimEnd(';').Length) {
+                    $envKey.SetValue("Path", $newPath, $kind)
+                }
+            }
+        } finally {
+            $envKey.Close()
+        }
     }
-    $newPath = ($parts + $BinDir) -join ';'
-    [Environment]::SetEnvironmentVariable("Path", $newPath, [EnvironmentVariableTarget]::User)
-    $env:Path = "$BinDir;$env:Path"
-    Write-Host "OK: Configured KAZ_HOME and User PATH." -ForegroundColor Green
+    if (-not (($env:Path -split ';') | Where-Object { $_.Trim().TrimEnd('\', '/') -ieq $BinDir.TrimEnd('\', '/') })) {
+        $env:Path = "$env:Path;$BinDir"
+    }
+    Write-Host "OK: Configured KAZ_HOME and appended Kaz to User PATH (existing entries preserved)." -ForegroundColor Green
 
     # Install VS Code / Lumina IDE extension if present
     $extSrc = Join-Path $pkgRoot "editors\vscode"

@@ -30,14 +30,33 @@ foreach ($d in $dirsToRemove) {
 
 Write-Host "`n[3/4] Cleaning User PATH and KAZ_HOME..." -ForegroundColor White
 [Environment]::SetEnvironmentVariable("KAZ_HOME", $null, [EnvironmentVariableTarget]::User)
-$userPath = [Environment]::GetEnvironmentVariable("Path", [EnvironmentVariableTarget]::User)
-if ($userPath) {
-    $cleanPaths = $userPath.Split(';', [System.StringSplitOptions]::RemoveEmptyEntries) | Where-Object {
-        $p = $_.TrimEnd('\', '/')
-        $p -notlike "*\.kaz*" -and $p -notlike "*\AppData\Local\Kaz*"
+$envKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Environment", $true)
+if ($null -ne $envKey) {
+    try {
+        $rawObj = $envKey.GetValue("Path", $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+        if ($null -ne $rawObj) {
+            $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
+            try { $kind = $envKey.GetValueKind("Path") } catch { }
+            $entries = New-Object 'System.Collections.Generic.List[string]'
+            $removed = $false
+            foreach ($part in ([string]$rawObj -split ';')) {
+                $t = $part.Trim()
+                if ($t.Length -eq 0) { continue }
+                $p = $t.TrimEnd('\', '/')
+                if ($p -like "*\.kaz\bin" -or $p -like "*\.kaz" -or $p -like "*\AppData\Local\Kaz\bin" -or $p -like "*\AppData\Local\Kaz") {
+                    $removed = $true
+                    continue
+                }
+                $entries.Add($t)
+            }
+            if ($removed) {
+                $envKey.SetValue("Path", [string]::Join(';', $entries.ToArray()), $kind)
+            }
+            Write-Host "  OK: Removed Kaz from User PATH (other entries preserved) and cleared KAZ_HOME." -ForegroundColor Green
+        }
+    } finally {
+        $envKey.Close()
     }
-    [Environment]::SetEnvironmentVariable("Path", ($cleanPaths -join ';'), [EnvironmentVariableTarget]::User)
-    Write-Host "  OK: Cleaned User PATH and removed KAZ_HOME." -ForegroundColor Green
 }
 
 Write-Host "`n[4/4] Removing VS Code / Lumina IDE extensions..." -ForegroundColor White
