@@ -2,8 +2,8 @@
 ### *Guia Oficial Completo e Referência Técnica — Versão 1.7.0 (Self-Hosted x86-64)*
 
 > **Autor:** Armando Soares
-> **Toolchain Alvo:** `kaz` (`1.7.0-stable`, self-hosted x86-64) + `kaz-lsp` + `kaz_ai` + bibliotecas de runtime modulares
-> **Arquitetura:** Compilador AOT Nativo Self-Hosted (IR TAC/CFG Tipado → Otimizador → Alocação Linear-Scan de Registradores → AOT System V AMD64 / Win64 + Runtime Nativo Modular)
+> **Toolchain Alvo:** `kaz` (`1.7.0`, self-hosted x86-64) + `kaz-lsp` + `kaz_ai` + `libkazrt_{core,ai,db}.a`
+> **Arquitetura:** Compilador Self-Hosted (`compiler/*.kaz`: IR TAC/CFG Tipado → Otimizador → RegAlloc Linear-Scan → AOT System V / Win64 via NASM + Runtime C Modular)
 > **Licença:** MIT
 
 ---
@@ -35,10 +35,10 @@ Kaz compila diretamente para executáveis nativos ELF64 (Linux) e PE32+ (Windows
 
 ## 1.2 Os Quatro Pilares de Engenharia do Kaz
 
-1. **Segurança Estática Rigorosa:** Toda variável, campo de struct, variante de enum, cast explícito e caminho de retorno é validado antes da geração de código, emitindo diagnósticos exatos `arquivo:linha:coluna` com marcador `^`.
-2. **Velocidade Nativa em Registradores:** IR tipado em *Three-Address Code* (TAC) + otimizações em CFG (dobramento de constantes, propagação de cópias, DCE, eliminação segura de *bounds checks* em loops e *inlining* de funções folha) com alocação linear-scan em 12 GPRs e 14 registradores XMM.
-3. **Memória Determinística sem GC:** ARC determinístico não-atômico apoiado por alocador slab de 64 KiB com bitmap `O(1)`, arrays *Copy-on-Write*, arenas explícitas e teto ativo de heap (`heap_set_limit`).
-4. **Soberania Self-Hosted e IA Nativa (`kaz`, `kaz_ai`, `kaz-lsp`):** O compilador se autocompila em **~1,4 segundos** com prova matemática de *fixed-point* byte-a-byte (`stage1.asm == stage2.asm`), emitindo zero instruções `syscall` diretas e linkando modularmente contra `libkazrt_core.a` (mais `libkazrt_db.a` para SQLite e `libkazrt_ai.a` somente quando builtins de IA são referenciados).
+1. **Segurança Estática Rigorosa (`compiler/sema.kaz`):** Toda variável, campo de struct, variante de enum, cast explícito e caminho de retorno é validado antes da geração de código, emitindo diagnósticos exatos `arquivo:linha:coluna` com marcador `^`.
+2. **Velocidade Nativa em Registradores (`compiler/ir.kaz`, `opt.kaz`, `regalloc.kaz`, `aot_x64.kaz`):** IR tipado em *Three-Address Code* (TAC) + otimizações em CFG (dobramento de constantes, propagação de cópias, DCE, eliminação segura de *bounds checks* em loops e *inlining* de funções folha) com alocação linear-scan em 12 GPRs e 14 registradores XMM.
+3. **Memória Determinística sem GC (`runtime/kazrt_mem.c`):** ARC determinístico não-atômico apoiado por alocador slab de 64 KiB com bitmap `O(1)`, arrays *Copy-on-Write*, arenas explícitas e teto ativo de heap (`heap_set_limit`).
+4. **Soberania de Bootstrap e IA Nativa (`bootstrap_sovereign.sh`, `tools/kaz_ai.kaz`, `tools/kaz_lsp.kaz`):** O compilador se autocompila em **~1,4 segundos** com prova matemática de *fixed-point* byte-a-byte (`stage1.asm == stage2.asm`), emitindo zero instruções `syscall` diretas e linkando modularmente contra `libkazrt_core.a` (mais `libkazrt_db.a` para SQLite e `libkazrt_ai.a` somente quando builtins de IA são referenciados).
 
 ## 1.3 Arquitetura Real de Compilação
 
@@ -46,18 +46,18 @@ Kaz adota o **modelo de pipeline único estilo Go/Zig**: não existe uma segunda
 
 ```text
 Código-Fonte (.kaz)
-  └─> Lexer & Pratt Parser (diagnósticos fail-fast com marcador ^)
-        └─> Loader em Grafo de Módulos (ciclos DFS, kaz.json, visibilidade pub)
-              └─> Analisador Semântico Estático (tipos estritos e match exaustivo)
-                    └─> Lowering para IR Tipado (Three-Address Code + CFG)
-                          └─> Otimizador (dobramento, copy-prop, DCE, BCE, inline folha)
-                                └─> Alocador Linear-Scan de Registradores (12 GPR, 14 XMM)
-                                      └─> Backend x86-64 Nativo (Linux ELF64 e Windows x64)
-                                            └─> Executável Nativo Autônomo + Runtime Modular
+  └─> Lexer & Parser (compiler/lexer.kaz, compiler/parser.kaz)
+        └─> Loader em Grafo de Módulos (compiler/loader.kaz: ciclos DFS, kaz.json, pub)
+              └─> Analisador Semântico Estático (compiler/sema.kaz: tipos, exaustividade)
+                    └─> Lowering IR Tipado (compiler/ir.kaz: TAC + CFG)
+                          └─> Otimizador (compiler/opt.kaz: fold, copy-prop, DCE, BCE, inline)
+                                └─> RegAlloc Linear-Scan (compiler/regalloc.kaz: 12 GPR, 14 XMM)
+                                      └─> Emissor x86-64 (compiler/aot_x64.kaz -> NASM ELF64 / Win64)
+                                            └─> nasm + ld / mingw-w64 + libkazrt_{core,ai,db}.a
                                                   └─> Executável Nativo Standalone
 ```
 
-> **Nota sobre a Arquitetura v1.7.0-stable:** A partir da `v1.7.0-stable`, o Kaz distribui exclusivamente sua toolchain nativa AOT self-hosted (`kaz`, `kaz_ai`, `kaz-lsp`) em Linux x86-64 e Windows x64, sem VM legada nem dependências de linguagens hospedeiras externas.
+> **Nota sobre Componentes Aposentados e Arquivados:** O protótipo original de bootstrap em Rust (`src/`, contendo a VM de bytecode e o Cranelift JIT antigos) foi aposentado oficialmente da `main` e preservado na tag Git imutável `legacy-rust-v1.6.0`. Protótipos experimentais (`compiler/ai/`, escritores diretos ELF/PE antigos) residem exclusivamente em `archive/experimental/` e não fazem parte do compilador de produção.
 
 ---
 
@@ -98,7 +98,7 @@ O pacote `.deb` declara `Depends: nasm, binutils, libc6` e instala em `/usr/loca
 
 ### Windows x64 (`--target win64`)
 
-Binários nativos Windows x64 (`kaz.exe`, `kaz_ai.exe`, `kaz-lsp.exe`) e bibliotecas estáticas (`libkazrt_{core,ai,db}.a`) são gerados nativamente com `kaz build --target win64` (binários nativos PE32+ x86-64 com runtime Win32, Winsock2, BCryptGenRandom CSPRNG e regex Thompson NFA em C puro). No Windows, `install.ps1` / `install.bat` (e o instalador NSIS) padronizam a instalação em `%USERPROFILE%\.kaz\{bin,lib,stdlib}` e configuram `KAZ_HOME` e `PATH`.
+Binários nativos Windows x64 (`kaz.exe`, `kaz_ai.exe`, `kaz-lsp.exe`) e bibliotecas estáticas (`libkazrt_{core,ai,db}.a`) são gerados nativamente com `kaz build --target win64` (via `nasm -f win64` e `x86_64-w64-mingw32-gcc` com `KAZ_ABI`, shims Win32, WinSock2, BCryptGenRandom CSPRNG e Thompson NFA em C puro). No Windows, `install.ps1` / `install.bat` (e o instalador NSIS) padronizam a instalação em `%USERPROFILE%\.kaz\{bin,lib,stdlib}` e configuram `KAZ_HOME` e `PATH`.
 
 ## 2.2 Verificando a Instalação
 
@@ -153,7 +153,7 @@ Kaz utiliza comentários estilo C (`//` para linha única e `/* ... */` para blo
 
 ## 3.2 Sistema de Tipos Estático Rigoroso
 
-Toda expressão e declaração tem tipo conhecido em tempo de compilação e validado estaticamente antes da geração de código:
+Toda expressão e declaração tem tipo conhecido em tempo de compilação e validado pelo `compiler/sema.kaz`:
 
 | Tipo | Tamanho / Armazenamento | Descrição | Exemplo Literal |
 | :--- | :--- | :--- | :--- |
@@ -228,7 +228,7 @@ Kaz suporta:
 - **Aritméticos:** `+`, `-`, `*`, `/`, `%` (suportado para `int` e também para `float` via `fmod`).
 - **Bitwise:** `&`, `|`, `^`, `~`, `<<`, `>>`.
 - **Atribuições Compostas e Inc/Dec:** `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=`, `++`, `--`.
-- **Relacionais:** `==`, `!=`, `<`, `<=`, `>`, `>=` (`cmp` inline para inteiros, `ucomisd` para floats, comparação UTF-8 nativa para strings).
+- **Relacionais:** `==`, `!=`, `<`, `<=`, `>`, `>=` (`cmp` inline para inteiros, `ucomisd` para floats, `kazrt_str_eq`/`kazrt_str_order` para strings).
 - **Lógicos com Curto-Circuito Real:** `&&` e `||` só avaliam o lado direito quando necessário.
 - **Operador Ternário:** `cond ? expr_verdadeira : expr_falsa` (com verificação de compatibilidade de tipos entre ramos).
 
@@ -469,7 +469,7 @@ function main() {
 
 ## 7.1 Arquitetura Multi-Arquivo e Visibilidade (`pub`)
 
-O carregador em grafo de módulos resolve importações em pós-ordem topológica com detecção de ciclos via pilha DFS e isolamento real por namespaces:
+O carregador em grafo de módulos (`compiler/loader.kaz`) resolve importações em pós-ordem topológica com detecção de ciclos via pilha DFS e isolamento real por namespaces:
 
 - **Import relativo direto:** `import "utils.kaz";`
 - **Import com namespace:** `import "math_helpers.kaz" as mh;` → acessado via `mh.funcao(...)`
@@ -525,7 +525,7 @@ Todas as funções listadas nas Seções 8.1–8.9 estão **implementadas e ativ
 
 ## 8.4 Strings e `StringBuilder`
 
-- Comprimento `O(1)`: `s.len` / `str_len(s)`
+- Comprimento em bytes UTF-8 `O(1)`: `s.len` / `str_len(s)`; iteração por codepoint UTF-8 (1–4 bytes): `str_chars(s)`, `str_split(s, "")` e `for (ch in s)`; interpolação de strings: `"v=${expr}"` (use `\${` para `${` literal)
 - Métodos e funções: `.substring(a, b)`, `.index_of(sub)`, `.contains(sub)`, `.starts_with(pfx)`, `.ends_with(sfx)`, `.trim()`, `.upper()` / `.lower()`, `.replace(old, new)`, `.split(sep)`, `str_byte_at(s, idx)`, `str_from_char(code)`
 - `StringBuilder` mutável `O(N)`: `sb_new()`, `sb_append(sb, str)`, `sb_append_byte(sb, b)`, `sb_append_int(sb, n)`, `sb_finish(sb): string`
 
@@ -594,7 +594,7 @@ function main() {
 }
 ```
 
-## 8.9 JSON, Regex, Conjuntos, Rede, SQLite Embutido & Concorrência *(Ativos na v1.7.0-stable)*
+## 8.9 JSON, Regex, Conjuntos, Rede, SQLite Embutido & Concorrência *(Ativos na v1.7.0)*
 
 - **`json.*`:** `json_parse(raw): any`, `json_stringify(val): string` (com serialização de metadados em structs).
 - **`regex.*`:** `regex_match(pat, text)`, `regex_find(pat, text)`, `regex_replace(pat, text, repl)` (`<regex.h>` POSIX no Linux, Thompson NFA no Win64).
@@ -669,36 +669,48 @@ test "operacoes de array e map" {
 
 # Capítulo 10: Compilador AOT Self-Hosted e Soberania de Bootstrap
 
-## 10.1 O Pipeline de Compilação Self-Hosted
+## 10.1 O Pipeline Self-Hosted da Fase 5
 
-O compilador Kaz é escrito na própria linguagem Kaz e compila código `.kaz` através de um pipeline nativo determinístico de múltiplos estágios:
+O compilador de produção vive integralmente em `compiler/`:
 
-- **Análise Léxica e Sintática:** Varredor zero-copy por byte e Pratt Parser com AST alocada em arena e diagnósticos *fail-fast* (`arquivo:linha:coluna` + marcador `^`).
-- **Loader em Grafo de Módulos:** Resolução topológica de imports com detecção de ciclos DFS, descoberta de manifesto `kaz.json` e busca na biblioteca padrão.
-- **Analisador Semântico Estático:** Verificação estrita de tipos, limites de literais inteiros, exaustividade de `match` em enums e controle de visibilidade `pub`.
-- **IR Tipado e Otimizador:** *Three-Address Code* (TAC) + *Control-Flow Graph* (CFG) com 5 passes: dobramento de constantes/branches, propagação de cópias, simplificação de saltos e eliminação de código morto, eliminação segura de *bounds checks* em loops e *inlining* de funções folha.
-- **Alocação Linear-Scan e Codegen x86-64:** Aloca sobre 12 GPRs e 14 registradores XMM com alinhamento nativo de 16 bytes, fusão de branches, singletons `.rodata` para enums e alvos Linux ELF64 e Windows x64.
+- `token.kaz`, `lexer.kaz` — varredor zero-copy por byte com montagem de strings via `StringBuilder`
+- `ast.kaz`, `parser.kaz` — AST alocada em arena com contagem *fail-fast* de erros
+- `loader.kaz` — resolvedor em grafo de módulos com detecção de ciclos DFS, `kaz.json` e busca global em `stdlib/`
+- `sema.kaz` — verificador de tipos estático, checagem de limites de literais, exaustividade de `match` e visibilidade `pub`
+- `ir.kaz` — lowering para IR tipado em *Three-Address Code* (TAC) + *Control-Flow Graph* (CFG)
+- `opt.kaz` — 5 passes de otimização:
+  1. Dobramento de constantes e branches constantes (`opt_const_fold`)
+  2. Propagação de cópias e coalescing de temporários (`opt_copy_prop`)
+  3. Simplificação de saltos encadeados e Dead Code Elimination (`opt_dce_and_jumps`)
+  4. Eliminação segura de *bounds checks* em loops (`opt_elim_bounds_checks`)
+  5. *Inlining* de funções folha pequenas (`opt_inline_into_func`)
+- `regalloc.kaz` — alocador linear-scan sobre 12 GPRs (`rcx, rdx, rsi, rdi, r8..r10` caller-saved; `rbx, r12..r15` callee-saved) e 14 XMMs (`xmm2..xmm15`), reservando `rax, r11, rsp, rbp, xmm0, xmm1` como scratch e forçando spill em frames com `try`/`catch`
+- `aot_x64.kaz` — emissor NASM System V AMD64 com alinhamento nativo de 16 bytes (sem hacks de `-mstackrealign`), fusão `Cmp + BrIf`, singletons `.rodata` para enums e comparações tipadas inline
 
 ## 10.2 Linkagem Modular e Tamanho de Binário
 
-O runtime nativo portável é dividido em três bibliotecas estáticas modulares:
-- `libkazrt_core.a`: primitivas de SO/processos, memória slab ARC, strings UTF-8 com header de tamanho, maps, sets, `try`/`defer`, matemática, CSPRNG/criptografia, regex, JSON, HTTP/TCP e threads de SO.
+O runtime C portável é dividido em três bibliotecas estáticas compiladas com `-ffunction-sections -fdata-sections` e `KAZ_ABI`:
+- `libkazrt_core.a`: OS/processos (`kazrt_os_*`), memória slab ARC, strings com header de tamanho, maps, sets, `try`/`defer`, matemática, CSPRNG/criptografia, regex, JSON, HTTP/TCP e threads.
 - `libkazrt_ai.a`: carregador KZM, kernels CPU AVX2/F16C, motor GPU Vulkan 1.1 + shaders SPIR-V embutidos, tokenizer, LoRA e servidor HTTP.
 - `libkazrt_db.a`: bridge modular SQLite3 (linkada automaticamente somente quando chamadas `db_*` estão presentes).
 
 A linkagem com `ld --gc-sections` descarta todos os símbolos não referenciados: um executável Kaz padrão no Linux tem **< 40 KB** e carrega **zero** símbolos de Vulkan/IA/SQLite (`vk_syms = 0`, `sqlite_deps = 0`).
 
-## 10.3 Autocompilação Fixed-Point e Desempenho Empírico
+## 10.3 Bootstrap Transacional LKG com Prova Fixed-Point
 
-Cada release do Kaz passa por validação determinística de autocompilação (Stage 1 idêntico byte-a-byte ao Stage 2), além da suíte completa de regressão e doc-tests em Linux e Windows x64.
+O `./bootstrap_sovereign.sh` impõe um gate transacional rigoroso:
+1. Compila `libkazrt_core.a`, `libkazrt_ai.a` e `libkazrt_db.a` em área isolada `/tmp`.
+2. Constrói o `Stage 1` usando o binário LKG verificado (`bootstrap/lkg/kaz_soberano.lkg`, validado por `sha256sum -c bootstrap/lkg/SHA256SUMS`).
+3. Constrói o `Stage 2` usando o `Stage 1` e exige **assembly idêntico byte-a-byte** (`cmp -s stage1.asm stage2.asm`, ou `stage2.asm == stage3.asm` com `--allow-upgrade`).
+4. Executa toda a suíte soberana de 81 testes (`scripts/test_sovereign.sh`, incluindo `lsp:e2e`) e compila `tools/kaz_ai` e `tools/kaz-lsp`.
+5. Somente se todas as etapas retornarem `0`, promove atomicamente os novos binários.
 
-**Desempenho Empírico (Verificado na v1.7.0-stable):**
-- Autocompilação completa do compilador: **~1,4 s**.
-- `fib(40)` recursivo: **~813 ms** (x86-64 nativo em registradores).
-- Suíte sintética (`fib(26)` + loop 50k floats + 10k structs): **~2,2 ms no total**.
-- Executáveis Linux padrão (stripped): **< 40 KB** com zero símbolos não utilizados de IA ou banco de dados.
+**Desempenho Empírico (Verificado na v1.7.0):**
+- Autocompilação completa (`./kaz_soberano compiler/main.kaz /tmp/out.asm`): **~1,39 s** (com zero instruções `syscall` diretas).
+- `fib(40)`: **~813 ms** (**5,77×** mais rápido que o AOT de pilha da Fase 4).
+- `benches/suite_kaz.kaz` (`fib(26)` + loop 50k floats + 10k structs): **~2,2 ms no total**.
 
-> **Nota de Roadmap:** A emissão binária direta ELF64/PE64 em processo sem assembler/linker externo está planejada para marcos futuros. A compilação nativa para Windows x64 (`--target win64`) está pronta para produção na `v1.7.0-stable`.
+> **Nota de Roadmap (Fase 7):** A emissão binária direta ELF64/PE64 sem NASM/LD externo é uma otimização futura da Fase 7+ acoplada ao `aot_x64.kaz`. A compilação cruzada para Windows x64 (`--target win64` via `scripts/build_win64.sh`) está ativa na v1.7.0.
 
 ---
 
@@ -706,10 +718,10 @@ Cada release do Kaz passa por validação determinística de autocompilação (S
 
 ## 11.1 Alocador Slab de 64 KiB e Layout de Objetos
 
-Todo objeto gerenciado no heap (`string`, `array`, `struct`, `enum` com payload, `map`) possui um cabeçalho compacto de 32 bytes imediatamente antes do ponteiro de payload `p`:
+Todo objeto gerenciado no heap (`string`, `array`, `struct`, `enum` com payload, `map`) em `runtime/kazrt_mem.c` possui um prefixo de 32 bytes imediatamente antes do ponteiro de payload `p`:
 
 ```text
-[p - 32]  u64 alloc_size     (contabilizado em heap_used() e heap_set_limit())
+[p - 32]  u64 alloc_size     (contabilizado em s_heap_used para heap_set_limit)
 [p - 24]  u32 refcount       (ARC determinístico não-atômico; 0xFFFFFFFF = .rodata estático)
 [p - 20]  u16 tag            (1=STR, 2=ARR, 3=STRUCT, 4=ENUM, 5=MAP)
 [p - 18]  u16 flags          (bit 0: estático, bit 1: slab, bit 2: managed_elems)
@@ -719,12 +731,12 @@ Todo objeto gerenciado no heap (`string`, `array`, `struct`, `enum` com payload,
 ```
 
 - **Objetos Pequenos (`<= 256 B`):** Atendidos em `O(1)` por **páginas slab de 64 KiB** particionadas em classes de tamanho (`64 B`, `128 B`, `192 B`, `256 B`) com bitmap `live_bits` — eliminando pressão sobre `malloc`/`free` em loops intensos de structs/strings.
-- **Objetos Grandes (`> 256 B`):** Gerenciados por `calloc`/`realloc`/`free` com registro interno de ponteiros gerenciados para validar ponteiros com segurança durante o unwind de frames.
+- **Objetos Grandes (`> 256 B`):** Gerenciados por `calloc`/`realloc`/`free` com tabela hash de ponteiros (`KazPtrSet`, load factor `<= 50%`) para validar ponteiros com segurança durante o unwind de frames.
 - **Constantes sem Alocação:** Literais de string e enums sem payload residem em `.rodata` com `refcount = 0xFFFFFFFF`, ignorados por `retain`/`release` em uma única checagem de intervalo.
 
 ## 11.2 Liberação Determinística e Garantia de Vazamento Zero
 
-O compilador emite transferências determinísticas exatas de posse ARC e liberação no término de escopo (inclusive em `return`, `defer` e unwind de `throw`), garantindo delta **`0` bytes** em `heap_used()` ao longo de loops com `map[k] = v`, `array[Struct]`, `try`/`catch` e `defer`:
+O compilador emite transferências exatas de posse ARC (`ir_take_owned_for_transfer`, `IrRelease` em temporários de sentença e `kazrt_release_frame` no retorno e no unwind de `throw`), garantindo delta **`0` bytes** em `heap_used()` ao longo de loops com `map[k] = v`, `array[Struct]`, `try`/`catch` e `defer`:
 
 ```kaz
 struct Item {
@@ -756,7 +768,7 @@ function main() {
 ## 11.3 Segurança e Blindagem de Recursos
 
 - **Teto Ativo de Heap (`heap_set_limit`):** Limita o total de bytes gerenciados no heap para impedir ataques de OOM/DoS em serviços contínuos; ultrapassar o teto dispara aborto limpo.
-- **Guarda de Stack Overflow:** Todo prólogo de função verifica a profundidade de pilha contra o limite seguro de 7 MB para evitar corrupção silenciosa.
+- **Guarda de Stack Overflow (`kaz_stack_limit`):** Todo prólogo de função compara `rsp` contra o limite de 7 MB inicializado em `_start`.
 - **Limites em Arrays e Buffers:** Acessos fora dos limites em arrays e buffers `'KAZB'` disparam trap determinístico (capturável via `try`/`catch`).
 - **Execução Segura de Processos:** `sys_exec(array[string])` chama `execvp` diretamente, eliminando interpolação via `/bin/sh`.
 
@@ -766,20 +778,20 @@ function main() {
 
 ## 12.1 Arquitetura Real de Produção (Zero CUDA, Zero ROCm, Zero Python)
 
-A stack de IA local em produção do Kaz é distribuída em um único executável nativo (`kaz_ai`, ~525 KB no Windows / ~1,1 MB no Linux com shaders SPIR-V embutidos):
+A stack de IA em produção do Kaz é compilada a partir de `tools/kaz_ai.kaz` linkado com `runtime/libkazrt_ai.a` em um único executável nativo de **~505 KB** (`kaz_ai`):
 
-- **Backend CPU:** Thread pool nativo (< 0,5% de CPU ociosa) com kernels GEMV vetorizados em AVX2, FMA e F16C (tiling de 4 linhas) e buffers scratch persistentes.
-- **Backend GPU Vulkan 1.1 Multi-Fabricante:**
+- **Backend CPU (`kazrt_cpu_engine.c`, `kazrt_cpu_kernels.c`):** Thread pool baseado em `futex` (< 0,5% de CPU ociosa) com kernels GEMV vetorizados em AVX2, FMA e F16C (tiling de 4 linhas) e buffers scratch persistentes.
+- **Backend GPU Vulkan 1.1 Multi-Fabricante (`kazrt_vk_core.c`, `kazrt_vk_engine.c`, `runtime/shaders/*.comp`):**
   - Grafo de computação **1-submit por token** (zero sincronização de CPU entre camadas).
   - Atenção GQA com *online softmax* (sem teto fixo de 2048 tokens de contexto).
   - Shaders agnósticos de subgroup usando `gl_SubgroupSize` / `gl_SubgroupID` / `gl_SubgroupInvocationID` (com `VK_EXT_subgroup_size_control` quando disponível), validados matematicamente entre **Wave32 (NVIDIA)** e **Wave8/16/64 (Intel/AMD/llvmpipe)** com `|ΔNLL| = 0.000000` e **0 hazards no Khronos SyncVal**.
 - **MoE Universal e LoRA Nativos:** Suporta Transformers densos (Llama, Qwen2.5, OLMo-2/3) e *Sparse Mixture-of-Experts* (OLMoE-1B-7B, até 256 experts) mais carregamento dinâmico de adaptadores LoRA (`lora_load`, `lora_clear`).
 
-> **Roadmap de IA:** Batched Prefill GEMM, kernels Vulkan de nova geração (router/RoPE fundidos), importação GGUF, fine-tuning LoRA (`lora-train`), poda MoE e pipelines VLM multimodais estão planejados para próximas releases.
+> **Roadmap Fase 7:** O protótipo histórico de 7 fases em `compiler/ai/` está arquivado em `archive/experimental/`. Batched Prefill GEMM, kernels Vulkan Fase 2, shaders fundidos de router/RoPE, importação GGUF, `moe-convert` v2, `lora-train`, `moe-prune` e pipelines VLM multimodais fazem parte da **Fase 7**.
 
 ## 12.2 O Formato Binário `.kzm` (`"KAZM"`)
 
-Modelos são armazenados em contêineres `.kzm` mapeados com mapeamento de memória zero-copy (`mmap` / `MapViewOfFile`):
+Modelos são armazenados em contêineres `.kzm` mapeados com `mmap` zero-copy (`runtime/kazrt_model.c`):
 
 - **Cabeçalho de 64 Bytes:**
   - `0x00`: magic de 4 bytes `"KAZM"`

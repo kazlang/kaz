@@ -1,4 +1,4 @@
-# Official Kaz Language Guide (v1.7.0-stable) 🦅
+# Official Kaz Language Guide (v1.7.0) 🦅
 
 > 📚 **Unified Reference:** For the complete 12-chapter book covering the language, standard library, Sovereign AOT compilers, `kaz-lsp`, and `.kzm` AI engine, read **[The Official Kaz Programming Language Book (THE_KAZ_BOOK.md)](THE_KAZ_BOOK.md)** ([Português: O_LIVRO_KAZ.pt-BR.md](O_LIVRO_KAZ.pt-BR.md)).
 
@@ -25,8 +25,8 @@ Welcome to the reference guide for the **Kaz `1.7.0`** programming language — 
 
 ## 1. Overview & Architecture
 
-Kaz v1.7.0-stable is built around four pillars:
-- **Self-Hosted Native Pipeline**: Written in Kaz (self-hosted), generating x86-64 NASM assembly linked against modular static C runtimes (`libkazrt_core.a`, `libkazrt_ai.a`, `libkazrt_db.a`) with zero Rust or Cargo dependencies.
+Kaz v1.7.0 is built around four pillars:
+- **Self-Hosted Native Pipeline**: Written in Kaz (`compiler/*.kaz`), generating x86-64 NASM assembly linked against modular static C runtimes (`libkazrt_core.a`, `libkazrt_ai.a`, `libkazrt_db.a`) with zero Rust or Cargo dependencies.
 - **Strict Static Typing**: Explicit declarations (`type name = value;`), explicit `as` casts, checked `pub` visibility, and exhaustive `match` over enums.
 - **Deterministic Slab ARC**: 64 KiB page-aligned slabs with reference counting (`defer` + scope cleanup), zero GC stop-the-world pauses, and configurable `heap_set_limit(bytes)`.
 - **Cross-Platform Tooling**: Complete CLI (`kaz build`, `run`, `test`, `check`, `fmt`, `new`) and self-hosted `kaz-lsp` (`1.7.0`) for Linux and Windows x64.
@@ -57,7 +57,7 @@ Statements are terminated with `;`. Explicit conversion with `to_string(...)` (o
 | :--- | :--- | :--- |
 | `int` / `i64` | 64-bit signed integer (two's complement) | `42`, `-10`, `0xFF`, `0b1010` |
 | `u8`..`u64`, `i8`..`i32` | Fixed-width integer types (with checked literals) | `255 as u8`, `1024 as u16` |
-| `float` / `double` | 64-bit IEEE-754 floating-point | `3.14159`, `-0.5` |
+| `float` / `double` | 64-bit IEEE-754 floating-point (shortest round-trip formatting) | `3.14159`, `-0.5`, `1e-9` |
 | `f32` | 32-bit IEEE-754 single-precision float | `1.5 as f32` |
 | `decimal` | Exact fixed-point base-10 (scale $10^4$, 128-bit mul/div) | `12.34m`, `0.05m`, `-1.50m` |
 | `bool` | Boolean value | `true`, `false` |
@@ -74,8 +74,8 @@ function main() {
     decimal total = price * 3m;
     float pi = 3.14159;
     bool ok = true;
-    string msg = "Total=" + to_string(total) + " ok=" + to_string(ok);
-    assert(count == 42 && total == 59.85m, msg);
+    string msg = "Total=${total} ok=${ok} pi=${pi}";
+    assert(count == 42 && total == 59.85m && msg == "Total=59.85 ok=true pi=3.14159", msg);
 }
 ```
 
@@ -83,7 +83,7 @@ function main() {
 
 ## 4. Variables, Constants & Scoping
 
-Variables require an explicit type declaration (`type name = expr;`). Compile-time constants use `const` (`const NAME = expr;` or `const type NAME = expr;`) and cannot be reassigned.
+Variables require an explicit type declaration (`type name = expr;`). Compile-time constants use `const` (`const NAME = expr;` or `const type NAME = expr;`) and cannot be reassigned. Redeclaring a variable in the same scope is a compile-time error; shadowing an outer local variable in a nested block emits a compiler/LSP semantic warning.
 
 ```kaz
 const string APP_VERSION = "1.7.0";

@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-    <a href="https://github.com/kazlang/kaz/releases/tag/v1.7.0-stable"><img src="https://img.shields.io/badge/versão-1.7.0--stable-purple.svg" alt="Versão"></a>
-    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-v1.7.0--stable-informational.svg" alt="Changelog"></a>
+    <a href="https://github.com/kazlang/kaz/releases/tag/v1.7.1-stable"><img src="https://img.shields.io/badge/versão-1.7.1--stable-purple.svg" alt="Versão"></a>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-v1.7.1--stable-informational.svg" alt="Changelog"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/Licença-KSL--1.0%20(Proprietária)-red.svg" alt="Licença: KSL-1.0 (Proprietária)"></a>
     <img src="https://img.shields.io/badge/plataformas-Linux%20x86__64%20%7C%20Windows%20x64-blue.svg" alt="Plataformas">
     <img src="https://img.shields.io/badge/compilador-Self--Hosted%20AOT%20x86--64-brightgreen.svg" alt="Self-Hosted AOT">
@@ -30,19 +30,19 @@
 
 ---
 
-## Principais Recursos (`v1.7.0-stable`)
+## Principais Recursos (`v1.7.1-stable`)
 
-- **Compilador AOT x86-64 Self-Hosted (`kaz`):** Verificação estática de tipos com diagnósticos `arquivo:linha:coluna`, otimizador IR TAC/CFG, alocação linear-scan de registradores e compilação nativa para **Linux ELF64** e **Windows PE32+ (`--target win64`)** gerando binários **< 40 KB** (stripped) com linkagem modular.
+- **Compilador AOT x86-64 Self-Hosted (`kaz`):** Verificação estática de tipos com diagnósticos `arquivo:linha:coluna`, otimizador IR TAC/CFG, alocação linear-scan de registradores e compilação nativa para **Linux ELF64 (PIE + Full RELRO)** e **Windows PE32+ (`--target win64`)** gerando binários **< 40 KB** (stripped) com linkagem modular.
 - **Memória Determinística sem GC:** ARC determinístico thread-safe sobre alocador Slab de 64 KiB, `defer` LIFO, `try`/`catch`/`throw` estruturado e teto ativo de heap (`heap_set_limit`).
-- **Sistema de Tipos Expressivo:** Inteiros de largura fixa (`i8`..`u64`), `f32`/`float`, **`decimal` exato de 64 bits** (escala 10⁴, sufixo `m`), `string` UTF-8, `struct`/`impl`, `enum` algébrico com `match` exaustivo, `array[T]`, `map[K, V]`, `Set[T]` e encapsulamento `pub`.
-- **Biblioteca Padrão Modular Completa:** Arquivos e streaming (`fs.*`), strings UTF-8, coleções, JSON (`json.*`), Regex (`regex.*`), TCP/HTTP (`net.*`), SQLite embutido (`db.*`, linkado apenas quando usado), `time.*` ISO-8601, CSPRNG + SHA-256 + HMAC-SHA256 (`crypto.*`) e concorrência nativa (`thread_spawn`, `Mutex`, `Channel`).
+- **Sistema de Tipos & Ergonomia:** Inteiros de largura fixa (`i8`..`u64`), `f32`/`float` (formatação shortest round-trip + literais científicos), **`decimal` exato de 64 bits** (escala 10⁴, sufixo `m`), `string` UTF-8 com interpolação `"v=${expr}"`, `struct`/`impl`, `enum` algébrico com `match` exaustivo, `array[T]`, `map[K, V]`, `Set[T]` e encapsulamento `pub`.
+- **Biblioteca Padrão Modular Completa:** Arquivos e streaming (`fs.*`), strings UTF-8 por codepoint (`str_chars`, `for..in`), coleções, JSON (`json.*`), Regex (`regex.*`), TCP e HTTP/HTTPS com TLS 1.2/1.3 nativo do SO (`net.*`), SQLite embutido (`db.*`, linkado apenas quando usado), `time.*` ISO-8601, CSPRNG + SHA-256 + HMAC-SHA256 (`crypto.*`) e concorrência nativa (`thread_spawn`, `Mutex`, `Channel`).
 - **Toolchain Unificada:** `kaz new` (`kaz.json`), `kaz check`, `kaz run`, `kaz build [--target linux|win64] [--release] [-g]`, `kaz fmt [--check]` e `kaz test [dir|arq]`, com pânicos de runtime em `arquivo:linha` e símbolos DWARF (`-g`).
-- **Language Server Nativo (`kaz-lsp`) & Extensão IDE:** Diagnósticos em tempo real, hover, go-to-definition cross-file e formatação para **VS Code** e **Lumina IDE** ([editors/vscode/](editors/vscode/)).
-- **Motor Nativo de IA (`kaz_ai`):** Binário autônomo com backend CPU AVX2/FMA + GPU Vulkan 1.1 Wave-agnóstico para modelos Densos e MoE nativos (`.kzm` + quantização KZQ4/KZQ4S + LoRA + servidor HTTP compatível com OpenAI) — zero CUDA, zero ROCm, zero Python.
+- **Language Server Nativo (`kaz-lsp`) & Extensão IDE:** Diagnósticos em tempo real (incluindo avisos de shadowing), hover, go-to-definition cross-file e formatação para **VS Code** e **Lumina IDE** ([editors/vscode/](editors/vscode/)).
+- **Motor Nativo de IA (`kaz_ai`):** Binário autônomo com backend CPU AVX2/FMA + GPU Vulkan 1.1 Wave-agnóstico com **offload híbrido VRAM + CPU/RAM** (`KAZ_GPU_LAYERS`, `KAZ_VRAM_MB`) para modelos Densos e MoE nativos (`.kzm` + quantização KZQ4/KZQ4S + LoRA + servidor HTTP compatível com OpenAI) — zero CUDA, zero ROCm, zero Python.
 
 ---
 
-## Instalação (`v1.7.0-stable`)
+## Instalação (`v1.7.1-stable`)
 
 ### Linux (`x86_64`)
 
@@ -52,15 +52,25 @@ curl -fsSL https://raw.githubusercontent.com/kazlang/kaz/main/install.sh | bash
 ```
 
 **Opção 2 — Pacote Debian / Ubuntu (`.deb`):**
-Baixe `kaz_1.7.0_amd64.deb` em [Releases](https://github.com/kazlang/kaz/releases/tag/v1.7.0-stable) ou [kazlang.xyz](https://kazlang.xyz) e execute:
+Baixe `kaz_1.7.1_amd64.deb` em [Releases](https://github.com/kazlang/kaz/releases/tag/v1.7.1-stable) ou [kazlang.xyz](https://kazlang.xyz) e execute:
 ```bash
-sudo dpkg -i kaz_1.7.0_amd64.deb
+sudo dpkg -i kaz_1.7.1_amd64.deb
 ```
 
-**Opção 3 — Pacote Portátil (`.tar.gz`):**
+**Opção 3 — Pacote Arch Linux (`.pkg.tar.zst`):**
 ```bash
-tar -xzf kaz-1.7.0-linux-x86_64.tar.gz
-cd kaz-1.7.0-linux-x86_64 && ./install.sh
+sudo pacman -U kaz-1.7.1-1-x86_64.pkg.tar.zst
+```
+
+**Opção 4 — Pacote Fedora / RHEL / openSUSE (`.rpm`):**
+```bash
+sudo rpm -Uvh kaz-1.7.1-1.x86_64.rpm
+```
+
+**Opção 5 — Pacote Portátil (`.tar.gz`):**
+```bash
+tar -xzf kaz-1.7.1-linux-x86_64.tar.gz
+cd kaz-1.7.1-linux-x86_64 && ./install.sh
 ```
 
 > **Pré-requisitos no Linux para compilar programas `.kaz`:** `nasm`, `binutils` (`ld`) e `libsqlite3-dev` (somente se usar `db.*`).
@@ -68,7 +78,7 @@ cd kaz-1.7.0-linux-x86_64 && ./install.sh
 ### Windows (`x64`)
 
 **Opção 1 — Instalador Gráfico Setup (Recomendado):**
-Baixe e execute `kaz-v1.7.0-windows-x64-setup.exe` em [Releases](https://github.com/kazlang/kaz/releases/tag/v1.7.0-stable) ou [kazlang.xyz](https://kazlang.xyz).
+Baixe e execute `kaz-v1.7.1-windows-x64-setup.exe` em [Releases](https://github.com/kazlang/kaz/releases/tag/v1.7.1-stable) ou [kazlang.xyz](https://kazlang.xyz).
 
 **Opção 2 — Instalador PowerShell em 1 linha (instala em `%USERPROFILE%\.kaz\`):**
 ```powershell
@@ -76,11 +86,11 @@ irm https://raw.githubusercontent.com/kazlang/kaz/main/install.ps1 | iex
 ```
 
 **Opção 3 — Pacote Portátil (`.zip`):**
-Extraia `kaz-1.7.0-windows-x86_64.zip` e execute `install.bat` ou `.\install.ps1`.
+Extraia `kaz-1.7.1-windows-x86_64.zip` e execute `install.bat` ou `.\install.ps1`.
 
 ### Desinstalação
 
-- **Linux:** `./uninstall.sh` (ou `sudo dpkg -r kaz` para `.deb`)
+- **Linux:** `./uninstall.sh` (ou `sudo dpkg -r kaz`, `sudo pacman -R kaz`, `sudo rpm -e kaz`)
 - **Windows:** Execute `Uninstall.exe` pelo Menu Iniciar, ou `.\uninstall.ps1`
 
 ---
@@ -111,7 +121,7 @@ function main() {
 
     match (st) {
         Status::Ok(valor) => {
-            println("Kaz v1.7.0-stable | Total: ${valor}");
+            println("Kaz v1.7.1-stable | Total: ${valor}");
         }
         Status::Err(msg) => {
             println("Erro: ${msg}");

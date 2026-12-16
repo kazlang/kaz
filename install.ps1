@@ -1,11 +1,11 @@
 ﻿# ==============================================================================
-#   Kaz Programming Language v1.7.0-stable — Official Windows x64 Installer
+#   Kaz Programming Language v1.7.1-stable — Official Windows x64 Installer
 #   Copyright (c) 2026 Armando Soares. All rights reserved.
 # ==============================================================================
 $ErrorActionPreference = "Stop"
 
-$KazVersion = "1.7.0-stable"
-$ZipName    = "kaz-1.7.0-windows-x86_64.zip"
+$KazVersion = "1.7.1-stable"
+$ZipName    = "kaz-1.7.1-windows-x86_64.zip"
 $InstallRoot = Join-Path $env:USERPROFILE ".kaz"
 $BinDir      = Join-Path $InstallRoot "bin"
 $LibDir      = Join-Path $InstallRoot "lib"

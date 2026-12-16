@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.7.1-stable] - 2026-12-16
+
+### Added
+- **Native OS TLS 1.2 / 1.3 HTTPS (`net.http_get` / `net.http_post`):**
+  - Full verified HTTPS support using native OS TLS stacks (`dlopen` of system OpenSSL `libssl`/`libcrypto` on Linux; native `winhttp.dll` on Windows x64) with mandatory certificate verification (`SSL_VERIFY_PEER`), OS CA store + optional `KAZ_TLS_CA_FILE`, SNI, DNS & IP SAN validation, 15s timeouts, and `Transfer-Encoding: chunked` decoding — while keeping non-network stripped binaries under 40 KB with zero `libssl` dependency.
+- **Hybrid VRAM + CPU/RAM Inference (`kaz_ai`):**
+  - Automatic VRAM planner (`82%` of device-local Vulkan VRAM) with explicit overrides (`KAZ_GPU_LAYERS=<0|N|all|auto>`, `KAZ_VRAM_MB=<MB>`) and OOM auto-shrink retry, splitting transformer layers seamlessly between Vulkan GPU and CPU AVX2 with bit-exact greedy parity and live telemetry on `kaz_ai info --hw` and `GET /info`.
+- **Language Ergonomics (`L1`–`L4`):**
+  - Real string interpolation `"v=${expr}"` supporting arbitrary expressions, nested strings/braces, `\${` literal escaping, `kaz fmt` preservation, and compile-time rejection of unclosed/empty/`void` interpolations.
+  - Consistent UTF-8 codepoint iteration across `str_chars(s)`, `str_split(s, "")`, and `for (ch in s)` (1–4 byte Unicode codepoints) while keeping `str_len(s)` / `s.len` as `O(1)` UTF-8 byte length.
+  - Exact shortest round-trip IEEE-754 `float` formatting (Linux/Windows parity) plus scientific notation literals (`1e-9`, `1e20`, `2.5E-3`).
+  - Non-fatal compiler & `kaz-lsp` (`severity: 2`) semantic warning when a nested block shadows an outer local variable.
+- **Native Arch Linux & RPM Packages:**
+  - Added official native **Arch Linux (`.pkg.tar.zst`)** and **Fedora/RHEL/openSUSE (`.rpm`)** packages alongside `.deb`, `.tar.gz`, Windows NSIS `.exe`, Windows `.zip`, and `.vsix`.
+
+### Fixed & Hardened
+- **Compiler & Runtime Security Hardening (`S1`–`S11`):**
+  - Linux ELF64 **PIE (`ET_DYN`) + Full RELRO (`-z relro -z now`) + zero `TEXTREL`** on all compiled binaries.
+  - Boxed & runtime type-checked `any` unboxing (`S2`), thread-safe ARC on globals (`S3`), exact `file:line` null dereference panics (`S4`), deep `const` immutability across fields/elements/mutating methods (`S5`), fixed-width integer wrapping (`u8..u32`, `i8..i32`) and full unsigned `u64` semantics (`S6`), malformed manifest/LSP resilience (`S7`), removal of shell-invoking `sys_run` in favor of `sys_exec` (`S8`), and `kaz_ai serve` timeouts/4 MB payload cap/constant-time Bearer auth (`S9`).
+- **Windows x64 `> 2 GB` Safetensors / KZM Fix:**
+  - Fixed 32-bit `off_t` seek overflow on Win64 (`_fseeki64`/`_ftelli64` + `-D_FILE_OFFSET_BITS=64` + strict bounds checks), guaranteeing byte-for-byte identical `.kzm` packing and KZQ4/KZQ4S quantization on multi-GB MoE models (e.g. `OLMoE-1B-7B`) between Windows 11 and Linux.
+- **Windows Installer Safe `PATH` Update:**
+  - Fixed NSIS / PowerShell installer `PATH` appending to preserve existing user entries and `REG_EXPAND_SZ` without NSIS's 1024-byte string truncation limit, and excluded internal archive/benchmark directories from release installers (reducing Windows `.exe` setup from 18 MB to 3.5 MB).
+
+---
+
 ## [1.7.0-stable] - 2026-12-08
 
 ### Added & Completed (Full Self-Hosted Toolchain, Windows x64, LSP & Cross-GPU Vulkan)

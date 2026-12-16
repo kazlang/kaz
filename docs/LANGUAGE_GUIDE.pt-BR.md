@@ -1,4 +1,4 @@
-# Guia Oficial da Linguagem Kaz (v1.7.0-stable) 🦅
+# Guia Oficial da Linguagem Kaz (v1.7.0) 🦅
 
 > 📚 **Referência Unificada:** Para o livro completo de 12 capítulos cobrindo a linguagem, biblioteca padrão, compilação AOT soberana, `kaz-lsp` e motor de IA `.kzm`, leia **[O Livro da Linguagem Kaz (O_LIVRO_KAZ.pt-BR.md)](O_LIVRO_KAZ.pt-BR.md)** ([English: THE_KAZ_BOOK.md](THE_KAZ_BOOK.md)).
 
@@ -25,8 +25,8 @@ Bem-vindo ao guia de referência do **Kaz `1.7.0`** — uma linguagem de program
 
 ## 1. Visão Geral & Arquitetura
 
-O Kaz v1.7.0-stable apoia-se em quatro pilares:
-- **Pipeline Nativo Self-Hosted:** Compilador escrito em Kaz (self-hosted), emitindo assembly NASM x86-64 linkado com runtimes C estáticos modulares (`libkazrt_core.a`, `libkazrt_ai.a`, `libkazrt_db.a`), sem dependência de Rust ou Cargo.
+O Kaz v1.7.0 apoia-se em quatro pilares:
+- **Pipeline Nativo Self-Hosted:** Compilador escrito em Kaz (`compiler/*.kaz`), emitindo assembly NASM x86-64 linkado com runtimes C estáticos modulares (`libkazrt_core.a`, `libkazrt_ai.a`, `libkazrt_db.a`), sem dependência de Rust ou Cargo.
 - **Tipagem Estática Estrita:** Declarações explícitas (`tipo nome = valor;`), conversões explícitas `as`, visibilidade `pub` verificada entre módulos e `match` exaustivo em `enum`.
 - **Slab ARC Determinístico:** Slabs alinhados de 64 KiB com contagem de referências (`defer` + limpeza de escopo), zero pausas de GC e teto ativo via `heap_set_limit(bytes)`.
 - **Ecossistema Multiplataforma:** CLI completa (`kaz build`, `run`, `test`, `check`, `fmt`, `new`) e Language Server self-hosted `kaz-lsp` (`1.7.0`) no Linux e Windows x64.
@@ -57,7 +57,7 @@ As sentenças terminam com `;`. Para converter números para texto em concatena�
 | :--- | :--- | :--- |
 | `int` / `i64` | Inteiro com sinal de 64 bits | `42`, `-10`, `0xFF`, `0b1010` |
 | `u8`..`u64`, `i8`..`i32` | Inteiros de largura fixa (com verificação literal) | `255 as u8`, `1024 as u16` |
-| `float` / `double` | Ponto flutuante IEEE-754 de 64 bits | `3.14159`, `-0.5` |
+| `float` / `double` | Ponto flutuante IEEE-754 de 64 bits (formatação shortest round-trip) | `3.14159`, `-0.5`, `1e-9` |
 | `f32` | Ponto flutuante IEEE-754 de 32 bits | `1.5 as f32` |
 | `decimal` | Ponto fixo base-10 exato (escala $10^4$, mul/div 128-bit) | `12.34m`, `0.05m`, `-1.50m` |
 | `bool` | Valor booleano | `true`, `false` |
@@ -74,8 +74,8 @@ function main() {
     decimal total = preco * 3m;
     float pi = 3.14159;
     bool ok = true;
-    string msg = "Total=" + to_string(total) + " ok=" + to_string(ok);
-    assert(qtd == 42 && total == 59.85m, msg);
+    string msg = "Total=${total} ok=${ok} pi=${pi}";
+    assert(qtd == 42 && total == 59.85m && msg == "Total=59.85 ok=true pi=3.14159", msg);
 }
 ```
 
@@ -83,7 +83,7 @@ function main() {
 
 ## 4. Variáveis, Constantes e Escopo
 
-Variáveis exigem declaração explícita (`tipo nome = expr;`). Constantes usam `const` (`const NOME = expr;` ou `const tipo NOME = expr;`) e são imutáveis.
+Variáveis exigem declaração explícita (`tipo nome = expr;`). Constantes usam `const` (`const NOME = expr;` ou `const tipo NOME = expr;`) e são imutáveis. Redeclarar uma variável no mesmo escopo é erro de compilação; sombrear uma variável local externa em um bloco aninhado emite um aviso semântico no compilador/LSP.
 
 ```kaz
 const string APP_VERSION = "1.7.0";

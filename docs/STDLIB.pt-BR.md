@@ -1,4 +1,4 @@
-# Referência da Biblioteca Padrão (Stdlib v1.7.0-stable) 📚
+# Referência da Biblioteca Padrão (Stdlib v1.7.0) 📚
 
 > 📚 **Referência Unificada:** Para o livro completo de 12 capítulos cobrindo toda a Biblioteca Padrão, compilação AOT soberana, `kaz-lsp` e motor de IA `.kzm`, leia **[O Livro da Linguagem Kaz (O_LIVRO_KAZ.pt-BR.md)](O_LIVRO_KAZ.pt-BR.md)** ([English: THE_KAZ_BOOK.md](THE_KAZ_BOOK.md)).
 
@@ -82,7 +82,7 @@ function main() {
 
 ## 4. Strings & `StringBuilder` (`str.*`)
 
-- `len(s)` / `str_len(s)`, `str_chars(s)` (codepoints UTF-8 de 1 a 4 bytes), `str_join(arr, sep)`, `str_format(fmt, args)`, `str_split(s, sep)`, `str_trim(s)`, `str_upper(s)`, `str_lower(s)`, `str_replace(s, old, new)`, `str_starts_with(s, pfx)`, `str_ends_with(s, sfx)`, `str_contains(s, sub)`, `str_substring(s, start, end)`, `str_index_of(s, sub)`, `str_byte_at(s, idx)`, `str_from_char(code)`.
+- `len(s)` / `str_len(s)` (comprimento em bytes UTF-8 em $O(1)$), `str_chars(s)` / `str_split(s, "")` / `for (ch in s)` (codepoints Unicode UTF-8 de 1 a 4 bytes), `str_join(arr, sep)`, `str_format(fmt, args)`, `str_split(s, sep)`, `str_trim(s)`, `str_upper(s)`, `str_lower(s)`, `str_replace(s, old, new)`, `str_starts_with(s, pfx)`, `str_ends_with(s, sfx)`, `str_contains(s, sub)`, `str_substring(s, start, end)`, `str_index_of(s, sub)`, `str_byte_at(s, idx)`, `str_from_char(code)`.
 - `sb_new()`, `sb_append(sb, s)`, `sb_append_byte(sb, b)`, `sb_append_int(sb, n)`, `sb_finish(sb)`.
 
 ```kaz
@@ -161,7 +161,7 @@ Baseado em `<regex.h>` POSIX no Linux e motor Thompson NFA em C puro no Windows 
 ```kaz
 function main() {
     assert(regex.match("^[a-z]+-[0-9]+$", "kaz-170"), "regex match falhou");
-    assert(regex.find("[0-9]+", "v1.7.0-stable") == "1", "regex find falhou");
+    assert(regex.find("[0-9]+", "v1.7.0") == "1", "regex find falhou");
     assert(regex.replace("[0-9]+", "v1_2", "X") == "vX_X", "regex replace falhou");
 }
 ```
@@ -170,7 +170,7 @@ function main() {
 
 ## 9. Rede & HTTP (`net.*`)
 
-- Cliente HTTP: `net_http_get(url): string`, `net_http_post(url, body, content_type?): string` (com validação rígida contra injeção CRLF / bytes de controle).
+- Cliente HTTP/HTTPS: `net_http_get(url): string`, `net_http_post(url, body, content_type?): string` (validação rígida contra injeção CRLF / bytes de controle + TLS 1.2/1.3 nativo do SO via `dlopen("libssl.so.*")` no Linux e `winhttp.dll` no Windows com verificação obrigatória de CA, SNI, hostname/IP SAN e decodificação chunked; erros TLS disparam exceções capturáveis via `try/catch`).
 - Sockets TCP: `net_tcp_listen(host, port)`, `net_tcp_port(listener)`, `net_tcp_accept(listener)`, `net_tcp_connect(host, port)`, `net_tcp_read(sock, max_bytes)`, `net_tcp_write(sock, data)`, `net_tcp_close(sock)`.
 
 ```kaz
@@ -225,7 +225,7 @@ function main() {
 
 - `time_now_us()`, `time_now_ms()`, `time_now_secs()`, `sleep_ms(ms)`
 - `time_format_iso8601(ms): string`, `time_parse_iso8601(iso): int` (validação real de calendário e anos bissextos)
-- `env_get(name)`, `args_len()`, `argv(i)`, `sys_getcwd()`, `sys_chdir(p)`, `sys_exec(argv_arr)`, `sys_run(cmd)`, `sys_exit(code)`.
+- `env_get(name)`, `args_len()`, `argv(i)`, `sys_getcwd()`, `sys_chdir(p)`, `sys_exec(argv_arr)`, `sys_exit(code)`.
 
 ```kaz
 function main() {
