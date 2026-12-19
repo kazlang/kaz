@@ -6,6 +6,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.7.2-stable] - 2026-12-19
+
+### Added (`kaz_ai` Universal Engine — Zero `llama.cpp`, Zero Python, Zero CUDA)
+- **Native Pure-C GGUF v2/v3 Importer (`kaz_ai import-gguf`):**
+  - Parses GGUF v2/v3 headers and metadata natively in C, synthesizes `__kzm_config__`, `__kzm_tok_config__` (preserving `tokenizer.chat_template`), and `__kzm_gen_config__`, and automatically extracts `<out>.tokenizer.json` (ByteLevel BPE, SentencePiece Metaspace BPE, or Unigram with scores and `added_tokens`).
+  - Streaming pure-C dequantizers for **11 GGML quantization types**: `F32`, `F16`, `BF16`, `Q4_0`, `Q4_1`, `Q5_0`, `Q5_1`, `Q8_0`, `Q4_K`, `Q5_K`, and `Q6_K` (`Q2_K`, `Q3_K`, `IQ4_*` fail cleanly as unsupported), with automatic tied `lm_head`, 3D MoE unpack, `attn_qkv` weight & 1D bias splitting, Gemma 2/3 Quad-Norm mapping, and auto-detection of `.gguf` in `kaz_ai pack` and `kaz_ai convert`.
+- **Quantization v2 (`imatrix`, `KZQ4A`, `KZQ6`, `KZQ8`):**
+  - Added `kaz_ai imatrix <model.kzm> <tokenizer.json> <corpus.txt> <out.imatrix>` (binary `"KZIM"` activation-importance table) and `--imatrix <file>` / `KAZ_IMATRIX` weighted quantization across all modes.
+  - Added asymmetric FP16 4-bit **`KZQ4A`** (`mode=4a`), 6-bit **`KZQ6`** (`mode=6`), and 8-bit **`KZQ8`** (`mode=8`) kernels across CPU AVX2/F16C and Wave-agnostic Vulkan 1.1 cooperative compute shaders (now **30 embedded 64-byte aligned SPIR-V shaders**).
+- **FP8 (`F8_E4M3`) & MXFP4 (`E2M1 + E8M0`) Checkpoint Ingestion:**
+  - Native streaming dequantization during `kaz_ai pack` for HuggingFace FP8 (including block scales `128`/`64`/`32`, non-multiple-of-128 dims, and 3D row-major MoE experts with per-expert scale isolation) and MXFP4 (2D/3D/4D MoE checkpoints such as `gpt-oss`).
+- **Universal Architecture & Long-Context Operators (CPU + Vulkan Full-GPU + Hybrid):**
+  - **Pack Normalizer:** Fused `qkv_proj` (contiguous & interleaved), fused `gate_up_proj`, 3D MoE unpack, VLM `text_config` / vision-tower filtering, and explicit `head_dim != D / H`.
+  - **Parametric Operators:** `RMSNorm +1`, Gemma 2/3 Quad-Norm, `embed_scale`, `query_pre_attn_scalar`, `attn_logit_softcapping` / `final_logit_softcapping`, `GeGLU` (`tanh` & exact `erf`), `LayerNorm`, non-gated MLPs with biases, parallel residual (`GPT-NeoX` / `Pythia` / `Falcon`), and `StarCoder2` (`c_fc`/`c_proj`) aliases.
+  - **Long-Context & MLA:** `RoPE` scaling (`llama3`, `yarn`, `linear`, `dynamic`, `longrope`), per-layer Sliding Window Attention + Dual RoPE (Gemma 2/3), and **DeepSeek-V2/V3 Multi-Head Latent Attention (MLA)** with sigmoid MoE routing and `e_score_correction_bias`.
+- **Universal Tokenizer, 7 Chat Templates & OpenAI-Compatible API (`kaz_ai serve`):**
+  - Longest-match `added_tokens` scanning, SentencePiece Unigram Viterbi DP + `<0xNN>` ByteFallback, and 7 auto-detected chat templates (Llama 3, ChatML/Qwen, Gemma, Mistral, Phi-3, DeepSeek, Harmony) plus `kaz_ai chat --raw` / `--system`.
+  - Added `POST /v1/chat/completions` (JSON + SSE streaming, multimodal text parts, `stop` sequences, `raw` mode), `GET /v1/models`, and default `KAZ_MAX_SEQ=4096`.
+
+### Fixed & Hardened
+- **Security & Parser Hardening (`kaz_ai`):**
+  - Fixed remote `SIGSEGV` in `/v1/chat/completions` JSON parser on malformed inputs, oversized header rejection (`431`/`400`), prompt preservation when clients request `max_tokens: 4096`, `kt_sock_write_all()` full-write loop, and `np == 0` / `next_tok < 0` guards.
+  - Hardened GGUF, tokenizer, FP8, `imatrix`, and `quantize` parsers against deeply nested GGUF arrays (depth cap `<= 16`), `uint64_t` dimension wrap-around, truncated payloads/EOF, empty JSON keys (`{"": 1}`), absurd token IDs, and OOB `token_id` / `rot_dim`.
+  - Fixed BPE vs Metaspace detection for GGUF-extracted tokenizers containing `▁` or `"Metaspace"` in the vocabulary.
+- **CPU KV-Cache & Vulkan Correctness:**
+  - CPU KV-cache now grows in-place preserving all prior `0..old_seq-1` context entries instead of resetting past 1792 tokens.
+  - Guarded optional `post_attention_layernorm` and non-gated MLP descriptor bindings in Vulkan (0 `VK_LAYER_KHRONOS_validation` errors), fixed MLA LoRA dimension checks, and cached `kazrt_kzm_is_eos`.
+- **Uniform `1.7.2-stable` Release Packages:**
+  - Standardized all 7 distribution artifacts (`.deb`, `.pkg.tar.zst`, `.rpm`, `.tar.gz`, Windows `.exe` setup, Windows `.zip`, and `.vsix`) to carry the `-stable` version tag consistently.
+
+---
+
 ## [1.7.1-stable] - 2026-12-16
 
 ### Added

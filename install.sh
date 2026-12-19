@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # ==============================================================================
-#   Kaz Programming Language v1.7.1-stable — Official Linux x86_64 Installer
+#   Kaz Programming Language v1.7.2-stable — Official Linux x86_64 Installer
 #   Copyright (c) 2026 Armando Soares. All rights reserved.
 # ==============================================================================
 set -euo pipefail
 
-KAZ_VERSION="1.7.1-stable"
-TARBALL_NAME="kaz-1.7.1-linux-x86_64.tar.gz"
+KAZ_VERSION="1.7.2-stable"
+TARBALL_NAME="kaz-1.7.2-stable-linux-x86_64.tar.gz"
 INSTALL_ROOT="${HOME}/.kaz"
 BIN_DIR="${INSTALL_ROOT}/bin"
 LIB_DIR="${INSTALL_ROOT}/lib"
