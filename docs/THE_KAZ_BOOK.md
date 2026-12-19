@@ -1,10 +1,10 @@
 # The Kaz Programming Language Book
-### *The Official Comprehensive Guide & Technical Reference — Version 1.7.0 (Self-Hosted x86-64)*
+### *The Official Comprehensive Guide & Technical Reference — Version 1.7.2-stable (Self-Hosted x86-64)*
 
 > **Author:** Armando Soares
-> **Target Toolchain:** `kaz` (`1.7.0`, self-hosted x86-64) + `kaz-lsp` + `kaz_ai` + `libkazrt_{core,ai,db}.a`
+> **Target Toolchain:** `kaz` (`1.7.2-stable`, self-hosted x86-64) + `kaz-lsp` + `kaz_ai` + `libkazrt_{core,ai,db}.a`
 > **Architecture:** Self-Hosted Compiler (`compiler/*.kaz`: Typed TAC/CFG IR → Optimizer → Linear-Scan RegAlloc → System V / Win64 AOT via NASM + Modular C Runtime)
-> **License:** MIT
+> **License:** KSL-1.0 (Kaz Software License 1.0 — Proprietary)
 
 ---
 
@@ -37,7 +37,7 @@ Kaz compiles directly into standalone native ELF64 (Linux) and PE32+ (Windows x6
 
 1. **Strict Static Safety (`compiler/sema.kaz`):** Every variable, struct field, enum variant, cast, and return path is type-checked before code generation, reporting exact `file:line:col` diagnostics with source carets (`^`).
 2. **Native Register-Allocated Speed (`compiler/ir.kaz`, `opt.kaz`, `regalloc.kaz`, `aot_x64.kaz`):** Typed Three-Address Code (TAC) + CFG optimizations (constant folding, copy propagation, DCE, loop bounds-check elimination, leaf inlining) and linear-scan register allocation across 12 GPRs and 14 XMM registers.
-3. **Deterministic Zero-GC Memory (`runtime/kazrt_mem.c`):** Non-atomic deterministic ARC backed by a 64 KiB slab allocator (`O(1)` bitmap), Copy-on-Write arrays, explicit arenas, and configurable heap ceilings (`heap_set_limit`).
+3. **Deterministic Zero-GC Memory (`runtime/kazrt_mem.c`):** Thread-safe deterministic ARC backed by a 64 KiB slab allocator (`O(1)` bitmap), Copy-on-Write arrays, explicit arenas, and configurable heap ceilings (`heap_set_limit`).
 4. **Bootstrap Sovereignty & Native AI (`bootstrap_sovereign.sh`, `tools/kaz_ai.kaz`, `tools/kaz_lsp.kaz`):** The compiler compiles itself in **~1.4 seconds** with byte-for-byte fixed-point verification (`stage1.asm == stage2.asm`), emitting zero direct Linux `syscall` instructions and linking modularly against `libkazrt_core.a` (plus `libkazrt_db.a` for SQLite and `libkazrt_ai.a` only when AI builtins are referenced).
 
 ## 1.3 Real Compilation Architecture
@@ -84,30 +84,30 @@ sudo pacman -S nasm binutils
 
 - `~/.kaz/bin/kaz` (plus `kaz_soberano` symlink) — self-hosted AOT compiler
 - `~/.kaz/bin/kaz_ai` (plus `kaz-ai` symlink) — native AI/Vulkan engine
-- `~/.kaz/bin/kaz-lsp` — self-hosted JSON-RPC Language Server (`1.7.0`)
+- `~/.kaz/bin/kaz-lsp` — self-hosted JSON-RPC Language Server (`1.7.2-stable`)
 - `~/.kaz/lib/libkazrt_core.a`, `libkazrt_ai.a`, and `libkazrt_db.a` — modular C/ARC, AI/Vulkan, and SQLite runtimes
 - `~/.kaz/stdlib/` — global standard library modules
 
-### Debian / Ubuntu (`.deb` Package)
+### Linux Packages (`.deb`, Arch `.pkg.tar.zst`, Fedora/RPM `.rpm`)
 
 ```bash
-sudo apt install ./dist/kaz_1.7.0_amd64.deb
+sudo apt install ./dist/kaz_1.7.2-stable_amd64.deb
 ```
 
-The `.deb` package declares `Depends: nasm, binutils, libc6` and installs to `/usr/local/bin/{kaz,kaz_soberano,kaz_ai,kaz-ai,kaz-lsp}`, `/usr/local/lib/kaz/`, and `/usr/local/share/kaz/stdlib/`.
+Official packages (`.deb`, `.pkg.tar.zst`, and `.rpm`) install to `/usr/local/bin/{kaz,kaz_soberano,kaz_ai,kaz-ai,kaz-lsp}`, `/usr/local/lib/kaz/`, and `/usr/local/share/kaz/stdlib/`.
 
 ### Windows x64 (`--target win64`)
 
-Native Windows x64 binaries (`kaz.exe`, `kaz_ai.exe`, `kaz-lsp.exe`) and static runtimes (`libkazrt_{core,ai,db}.a`) are generated natively via `kaz build --target win64` (using `nasm -f win64` and `x86_64-w64-mingw32-gcc` with `KAZ_ABI` Win32 shims, WinSock2, BCryptGenRandom CSPRNG, and pure-C Thompson NFA regex). On Windows, `install.ps1` / `install.bat` (and the NSIS installer) standardize on `%USERPROFILE%\.kaz\{bin,lib,stdlib}` and update `KAZ_HOME` and `PATH`.
+Native Windows x64 binaries (`kaz.exe`, `kaz_ai.exe`, `kaz-lsp.exe`) and static runtimes (`libkazrt_{core,ai,db}.a`) are generated natively via `kaz build --target win64` (using `nasm -f win64` and `x86_64-w64-mingw32-gcc` with `KAZ_ABI` Win32 shims, WinSock2, WinHTTP TLS 1.3, BCryptGenRandom CSPRNG, and pure-C Thompson NFA regex). On Windows, `install.ps1` / `install.bat` (and the NSIS installer) standardize on `%USERPROFILE%\.kaz\{bin,lib,stdlib}` and update `KAZ_HOME` and `PATH`.
 
 ## 2.2 Verifying Your Installation
 
 ```bash
 kaz --version
-# kaz 1.7.0 (self-hosted x86-64)
+# kaz 1.7.2-stable (self-hosted x86-64)
 
 kaz-lsp --version
-# kaz-lsp 1.7.0 (self-hosted x86-64)
+# kaz-lsp 1.7.2-stable (self-hosted x86-64)
 
 kaz_ai info --hw
 # {"vulkan_available":true,"vulkan_device":"...","lora_supported":true,"moe_supported":true}
@@ -141,7 +141,7 @@ kaz build hello.kaz -o hello
 
 ## 2.4 IDE Support & Ecosystem Integration
 
-`editors/vscode/` (`version: 1.7.0`) provides syntax highlighting, snippets, and zero-dependency CommonJS LSP integration (`editors/vscode/extension.js`) communicating with `kaz-lsp` over stdio JSON-RPC for live diagnostics, hover signatures, go-to-definition, and `kaz fmt` document formatting. **Architect-Agentic** automatically discovers `~/.kaz/bin/kaz_ai` (and `kaz` in `PATH`) for local Vulkan/AVX2 model inspection, chat, and OpenAI-compatible serving.
+`editors/vscode/` (`version: 1.7.2`) provides syntax highlighting, snippets, and zero-dependency CommonJS LSP integration (`editors/vscode/extension.js`) communicating with `kaz-lsp` over stdio JSON-RPC for live diagnostics (including variable shadowing warnings), hover signatures, go-to-definition, and `kaz fmt` document formatting. **Architect-Agentic** automatically discovers `~/.kaz/bin/kaz_ai` (and `kaz` in `PATH`) for local Vulkan/AVX2 model inspection, chat, and OpenAI-compatible serving.
 
 ---
 
@@ -501,7 +501,7 @@ Create a project scaffold automatically with `kaz new my-kaz-app`, which generat
 
 # Chapter 8: Standard Library Reference
 
-Every function listed in Sections 8.1–8.9 is **implemented and active today** in `kaz 1.7.0` + `libkazrt_core.a` (plus optional `libkazrt_db.a` for `db.*`). Items in Section 8.10 are part of the **Phase 7 Roadmap**.
+Every function listed in Sections 8.1–8.9 is **implemented and active today** in `kaz 1.7.2-stable` + `libkazrt_core.a` (plus optional `libkazrt_db.a` for `db.*`). Items in Section 8.10 are part of the **Phase 7 Roadmap**.
 
 ## 8.1 Console I/O, CLI, Environment & Process Control
 
@@ -594,19 +594,19 @@ function main() {
 }
 ```
 
-## 8.9 JSON, Regex, Sets, Networking, Embedded SQLite & Concurrency *(Active in v1.7.0)*
+## 8.9 JSON, Regex, Sets, Networking/TLS, Embedded SQLite & Concurrency *(Active in v1.7.2-stable)*
 
 - **`json.*`:** `json_parse(raw): any`, `json_stringify(val): string` (with struct metadata serialization).
 - **`regex.*`:** `regex_match(pat, text)`, `regex_find(pat, text)`, `regex_replace(pat, text, repl)` (POSIX `<regex.h>` on Linux, Thompson NFA on Win64).
 - **Sets & Array Helpers:** `Set[T]` (`set_new`, `set_add`, `set_has`, `set_remove`, `set_len`, `set_values`), `arr_sort`, `arr_reverse`, `arr_slice`, `arr_join`, `str_chars`, `str_format`, `math.random()`.
-- **`net.*`:** `net_http_get`, `net_http_post` (with CRLF guard), `net_tcp_{listen,port,accept,connect,read,write,close}`.
+- **`net.*`:** `net_http_get`, `net_http_post` (with CRLF guard + verified native OS TLS 1.2/1.3 HTTPS via `dlopen("libssl.so.*")` on Linux and `winhttp.dll` on Windows), `net_tcp_{listen,port,accept,connect,read,write,close}`.
 - **`db.*` (`libkazrt_db.a`):** `db_open(path)`, `db_exec(h, sql)`, `db_query(h, sql)`, `db_close(h)`.
 - **Concurrency:** `thread_spawn(fn, arg?)`, `thread_join(h)`, `mutex_{new,lock,unlock,free}`, `chan_{new,send,recv,close,free}`.
 
 ```kaz
 function main() {
-    any doc = json.parse("{\"ok\":true,\"ver\":\"1.7.0\"}");
-    assert(doc != null && doc["ver"] == "1.7.0", "json");
+    any doc = json.parse("{\"ok\":true,\"ver\":\"1.7.2-stable\"}");
+    assert(doc != null && doc["ver"] == "1.7.2-stable", "json");
     assert(regex.match("^v[0-9]+$", "v17"), "regex");
 
     int conn = db.open(":memory:");
@@ -620,9 +620,9 @@ function main() {
 
 ## 8.10 Phase 7 Roadmap *(Future Work)*
 
-- Asymmetric cryptography: Ed25519 / X25519 signatures and native TLS
+- Asymmetric cryptography: Ed25519 / X25519 signatures and server-side TLS listeners
 - Structured async/await runtime over non-blocking event loops
-- Expanded AI ecosystem (GGUF import, Vulkan Phase 2 batched kernels, multimodal VLM)
+- Expanded AI ecosystem (Vulkan batched prefill GEMM, native `lora-train`, multimodal vision encoders)
 
 ---
 
@@ -640,7 +640,7 @@ function main() {
 | `kaz fmt [--check] <file.kaz\|dir>` | Formats Kaz code (4-space, trivia-preserving, idempotent) |
 | `kaz <file.kaz> <out.asm>` | Emits optimized x86-64 NASM assembly directly |
 | `kaz-lsp [--version\|--help]` | Self-hosted JSON-RPC 2.0 Language Server (`stdin`/`stdout`) |
-| `kaz --version` / `kaz --help` | Prints compiler version (`kaz 1.7.0`) and usage |
+| `kaz --version` / `kaz --help` | Prints compiler version (`kaz 1.7.2-stable`) and usage |
 
 Runtime panics (`assert`, OOB, division by zero, stack overflow) automatically report exact `file:line` coordinates on `stderr` when unhandled by `try/catch`.
 
@@ -702,15 +702,15 @@ Linking with `ld --gc-sections` strips every unreferenced symbol: a standard Lin
 1. Compiles `libkazrt_core.a`, `libkazrt_ai.a`, and `libkazrt_db.a` in an isolated `/tmp` workspace.
 2. Builds `Stage 1` using the verified LKG compiler (`bootstrap/lkg/kaz_soberano.lkg`, verified by `sha256sum -c bootstrap/lkg/SHA256SUMS`).
 3. Builds `Stage 2` using `Stage 1` and demands **byte-for-byte identical assembly** (`cmp -s stage1.asm stage2.asm`, or `stage2.asm == stage3.asm` under `--allow-upgrade`).
-4. Runs the entire 81-test sovereign suite (`scripts/test_sovereign.sh`, including `lsp:e2e`) and compiles `tools/kaz_ai` and `tools/kaz-lsp`.
+4. Runs the entire 109-test sovereign suite (`scripts/test_sovereign.sh`, including `lsp:e2e`, `net:tls-https-e2e`, and PIE+Full RELRO checks) and compiles `tools/kaz_ai` and `tools/kaz-lsp`.
 5. Only if every check exits `0`, atomically promotes the new binaries.
 
-**Empirical Performance (v1.7.0 Verified):**
+**Empirical Performance (v1.7.2-stable Verified):**
 - Full self-compilation (`./kaz_soberano compiler/main.kaz /tmp/out.asm`): **~1.39 s** (zero direct `syscall` instructions).
 - `fib(40)`: **~813 ms** (**5.77×** faster than Phase 4's stack-machine AOT).
 - `benches/suite_kaz.kaz` (`fib(26)` + 50k float loop + 10k structs): **~2.2 ms total**.
 
-> **Roadmap Note (Phase 7):** Direct binary ELF64/PE64 emission without external NASM/LD is a future Phase 7+ backend optimization layered onto `aot_x64.kaz`. Windows x64 (`--target win64`) cross-compilation via `scripts/build_win64.sh` is active in v1.7.0.
+> **Roadmap Note (Phase 7):** Direct binary ELF64/PE64 emission without external NASM/LD is a future Phase 7+ backend optimization layered onto `aot_x64.kaz`. Windows x64 (`--target win64`) cross-compilation via `scripts/build_win64.sh` is active in v1.7.2-stable.
 
 ---
 
@@ -722,7 +722,7 @@ Every heap-allocated Kaz object (`string`, `array`, `struct`, `enum` with payloa
 
 ```text
 [p - 32]  u64 alloc_size     (tracked in s_heap_used for heap_set_limit)
-[p - 24]  u32 refcount       (deterministic non-atomic ARC; 0xFFFFFFFF = static .rodata)
+[p - 24]  u32 refcount       (thread-safe deterministic ARC; 0xFFFFFFFF = static .rodata)
 [p - 20]  u16 tag            (1=STR, 2=ARR, 3=STRUCT, 4=ENUM, 5=MAP)
 [p - 18]  u16 flags          (bit 0: static, bit 1: slab, bit 2: managed_elems)
 [p - 16]  u64 len            (O(1) string byte length / map len)
@@ -776,18 +776,18 @@ function main() {
 
 # Chapter 12: The Sovereign AI Engine (`kaz_ai`, `.kzm` & Cross-GPU Vulkan)
 
-## 12.1 Production Architecture (Zero CUDA, Zero ROCm, Zero Python)
+## 12.1 Production Architecture (Zero `llama.cpp`, Zero CUDA, Zero ROCm, Zero Python)
 
-Kaz's production AI stack is built from `tools/kaz_ai.kaz` linked against `runtime/libkazrt_ai.a` into a single standalone **~505 KB** binary (`kaz_ai`):
+Kaz's universal AI stack is built from `tools/kaz_ai.kaz` linked against `runtime/libkazrt_ai.a` into a single standalone **~718 KB** (Linux) / **~819 KB** (Win64) binary (`kaz_ai`):
 
-- **CPU Backend (`kazrt_cpu_engine.c`, `kazrt_cpu_kernels.c`):** Multi-threaded futex thread pool (< 0.5% idle CPU) with AVX2, FMA, and F16C 4-row tiled GEMV kernels and persistent scratch buffers.
+- **CPU Backend (`kazrt_cpu_engine.c`, `kazrt_cpu_kernels.c`):** Multi-threaded futex thread pool (< 0.5% idle CPU) with AVX2, FMA, and F16C 4-row tiled GEMV kernels, in-place growing KV-cache, and persistent scratch buffers.
 - **Cross-Vendor Vulkan 1.1 GPU Backend (`kazrt_vk_core.c`, `kazrt_vk_engine.c`, `runtime/shaders/*.comp`):**
-  - 1-submit per-token compute graph (zero per-layer CPU synchronization overhead).
-  - Online softmax GQA attention (no fixed 2048-token context ceiling).
+  - **30 embedded 64-byte-aligned SPIR-V shaders** with 1-submit per-token compute graph and automatic **Hybrid VRAM + CPU/RAM layer offload** (`KAZ_GPU_LAYERS`, `KAZ_VRAM_MB`).
+  - Online softmax GQA, Sliding Window + Dual RoPE, Llama 3 / YaRN / LongRoPE scaling, and **DeepSeek-V2/V3 MLA** (no fixed 2048-token context ceiling).
   - Subgroup-agnostic shaders using `gl_SubgroupSize` / `gl_SubgroupID` / `gl_SubgroupInvocationID` (plus `VK_EXT_subgroup_size_control` when available), mathematically verified across **Wave32 (NVIDIA)** and **Wave8/16/64 (Intel/AMD/llvmpipe)** with `|ΔNLL| = 0.000000` and **0 Khronos SyncVal hazards**.
-- **Native Universal MoE & LoRA:** Supports both dense Transformers (Llama, Qwen2.5, OLMo-2/3) and Sparse Mixture-of-Experts (OLMoE-1B-7B, up to 256 experts) plus dynamic LoRA adapter loading (`lora_load`, `lora_clear`).
+- **Universal Architectures, GGUF v2/v3, FP8/MXFP4 & LoRA:** Pure-C **GGUF v2/v3 importer** (`kazrt_gguf.c`, 11 GGML types), SafeTensors `BF16`/`F16`/`F32`/`FP8`/`MXFP4` ingestion, Gemma 1/2/3 (RMSNorm +1, Quad-Norm, GeGLU, softcaps), GPT-NeoX/Pythia/StarCoder2/Falcon, Sparse MoE (up to 256 experts, softmax & sigmoid routing), Unigram/ByteFallback tokenizer, 7 chat templates, and dynamic LoRA (`lora_load`, `lora_clear`).
 
-> **Phase 7 Roadmap:** The historical 7-phase `compiler/ai/` prototype is archived under `archive/experimental/`. Batched Prefill GEMM, Vulkan Phase 2 kernels, fused router/RoPE shaders, GGUF import, `moe-convert` v2, `lora-train`, `moe-prune`, and multimodal VLM pipelines are part of **Phase 7**.
+> **Phase 7 Roadmap:** The historical 7-phase `compiler/ai/` prototype is archived under `archive/experimental/`. Batched Prefill GEMM, native `lora-train`, `moe-prune`, and multimodal vision encoders are part of **Phase 7**.
 
 ## 12.2 The `.kzm` Binary Format (`"KAZM"`)
 
@@ -808,7 +808,9 @@ Every quantized block encodes **32 weights** with a **2-byte BF16 block scale**:
 | :---: | :--- | :---: | :---: | :--- |
 | `0` | `F32` | 128 B | 32.0 | Full precision |
 | `1` | `BF16` / `F16` | 64 B | 16.0 | Native lossless packing from `.safetensors` |
-| `2` | `KZQ8` | 34 B (2B BF16 + 32B int8) | 8.50 | High-precision 8-bit |
+| `2` | `KZQ8` | 34 B (2B BF16 + 32B int8) | 8.50 | Near-lossless 8-bit (`mode=8`, CPU AVX2 + Vulkan GPU) |
+| `8` | `KZQ6` | 26 B (2B FP16 + 24B 6-bit) | 6.50 | High-precision 6-bit (`mode=6`, CPU AVX2 + Vulkan GPU) |
+| `7` | `KZQ4A` | 20 B (2B FP16 scale + 2B FP16 min + 16B u4) | 5.00 | Asymmetric FP16 4-bit (`mode=4a`, optimal with `--imatrix`) |
 | `3` | `KZQ4` (`KZQ-4B`) | 18 B (2B BF16 + 16B 4-bit) | 4.50 | Standard 4-bit (CPU AVX2 + Vulkan GPU) |
 | `4` | `KZQ4S` | 14 B (2B BF16 + 12B 3-bit) | 3.50 | High-compression 3.5-bit (CPU AVX2 + Vulkan GPU) |
 | `3+4` | `KZQ-37` | Hybrid 18B / 14B | ~3.7–4.0 | MSE-guided mixed quantization per tensor |
@@ -817,7 +819,10 @@ Every quantized block encodes **32 weights** with a **2-byte BF16 block scale**:
 ## 12.4 `kaz_ai` CLI Reference & Verified Benchmarks
 
 ```bash
-# Convert HuggingFace .safetensors directory directly to quantized .kzm
+# Import GGUF v2/v3 directly to KZQ4A .kzm (zero llama.cpp / zero Python)
+kaz_ai import-gguf ./model-Q4_K_M.gguf model-kzq4a.kzm 4a 8
+
+# Or convert HuggingFace .safetensors (BF16/FP8/MXFP4) with optional imatrix
 kaz_ai convert ./hf_model_dir model-kzq4s.kzm 4s 8
 
 # Inspect hardware (Vulkan GPU) or model metadata as JSON
@@ -827,18 +832,18 @@ kaz_ai info model-kzq4s.kzm
 # Interactive / single-prompt inference (KAZ_GPU=0 forces CPU AVX2)
 kaz_ai chat model-kzq4s.kzm tokenizer.json "Explain x86-64 System V ABI" 128 0.7
 
-# OpenAI-compatible HTTP server (used by Architect-Agentic)
-kaz_ai serve model-kzq4s.kzm tokenizer.json 8080
+# OpenAI-compatible HTTP server (/v1/chat/completions, /v1/models, /generate)
+kaz_ai serve model-kzq4s.kzm tokenizer.json 8080 my_secret_token
 
 # GPU throughput benchmark & perplexity evaluation
 kaz_ai bench-gpu model-kzq4s.kzm 16 64
 kaz_ai eval-ppl model-kzq4s.kzm tokenizer.json questions.txt - 0
 ```
 
-**Verified Hardware Results (Phase 5 Baseline — NVIDIA GTX 1660, Vulkan 1.1):**
+**Verified Hardware Results (v1.7.2-stable — NVIDIA GTX 1660, Vulkan 1.1):**
 - **OLMoE-1B-7B (`KZQ4S`, 64 experts, top-8 active):** **~202.5 tok/s prefill**, **~189.7 tok/s decode**
 - **Cross-GPU Mathematical Parity (Wave32 GTX 1660 vs. Wave8 `llvmpipe`):** **`|ΔNLL| = 0.000000`**, **0 Vulkan validation / SyncVal errors**.
 
 ---
 
-*Built and verified against `kaz 1.7.0 (self-hosted x86-64)`. Every ` ```kaz ` code block in this book is validated directly by `scripts/test_doctests.py`.*
+*Built and verified against `kaz 1.7.2-stable (self-hosted x86-64)`. Every ` ```kaz ` code block in this book is validated directly by `scripts/test_doctests.py`.*

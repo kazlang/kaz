@@ -121,7 +121,7 @@ function main() {
 
     match (st) {
         Status::Ok(amount) => {
-            println("Kaz v1.7.1-stable | Total: ${amount}");
+            println("Kaz v1.7.2-stable | Total: ${amount}");
         }
         Status::Err(msg) => {
             println("Error: ${msg}");
@@ -145,7 +145,7 @@ All documentation is available in **English** and **Português (Brasil)**:
 | Resource | English | Português (Brasil) |
 | :--- | :--- | :--- |
 | **The Official Kaz Book (Markdown)** | [docs/THE_KAZ_BOOK.md](docs/THE_KAZ_BOOK.md) | [docs/O_LIVRO_KAZ.pt-BR.md](docs/O_LIVRO_KAZ.pt-BR.md) |
-| **The Official Kaz Book (PDF v1.7.0-stable)** | [The_Kaz_Programming_Language_Book_v1.7.0-stable.pdf](docs/The_Kaz_Programming_Language_Book_v1.7.0-stable.pdf) | [O_Livro_da_Linguagem_Kaz_v1.7.0-stable.pdf](docs/O_Livro_da_Linguagem_Kaz_v1.7.0-stable.pdf) |
+| **The Official Kaz Book (PDF v1.7.2-stable)** | [The_Kaz_Programming_Language_Book_v1.7.2-stable.pdf](docs/The_Kaz_Programming_Language_Book_v1.7.2-stable.pdf) | [O_Livro_da_Linguagem_Kaz_v1.7.2-stable.pdf](docs/O_Livro_da_Linguagem_Kaz_v1.7.2-stable.pdf) |
 | **Language Reference Guide** | [docs/LANGUAGE_GUIDE.md](docs/LANGUAGE_GUIDE.md) | [docs/LANGUAGE_GUIDE.pt-BR.md](docs/LANGUAGE_GUIDE.pt-BR.md) |
 | **Standard Library Reference** | [docs/STDLIB.md](docs/STDLIB.md) | [docs/STDLIB.pt-BR.md](docs/STDLIB.pt-BR.md) |
 | **VS Code / Lumina IDE Extension** | [editors/vscode/README.md](editors/vscode/README.md) | [editors/vscode/CHANGELOG.md](editors/vscode/CHANGELOG.md) |

@@ -1,4 +1,4 @@
-# Standard Library Reference (Stdlib v1.7.0) 📚
+# Standard Library Reference (Stdlib v1.7.2-stable) 📚
 
 > 📚 **Unified Reference:** For the complete 12-chapter book covering all Standard Library modules, Sovereign AOT compilation, `kaz-lsp`, and the `.kzm` AI engine, read **[The Official Kaz Programming Language Book (THE_KAZ_BOOK.md)](THE_KAZ_BOOK.md)** ([Português: O_LIVRO_KAZ.pt-BR.md](O_LIVRO_KAZ.pt-BR.md)).
 
@@ -161,7 +161,7 @@ Backed by POSIX `<regex.h>` on Linux and a pure-C Thompson NFA engine on Windows
 ```kaz
 function main() {
     assert(regex.match("^[a-z]+-[0-9]+$", "kaz-170"), "regex match failed");
-    assert(regex.find("[0-9]+", "v1.7.0") == "1", "regex find failed");
+    assert(regex.find("[0-9]+", "v1.7.2-stable") == "1", "regex find failed");
     assert(regex.replace("[0-9]+", "v1_2", "X") == "vX_X", "regex replace failed");
 }
 ```
@@ -212,7 +212,7 @@ function main() {
 
 ```kaz
 function main() {
-    any doc = json.parse("{\"tool\":\"kaz-lsp\",\"ver\":\"1.7.0\",\"ok\":true}");
+    any doc = json.parse("{\"tool\":\"kaz-lsp\",\"ver\":\"1.7.2-stable\",\"ok\":true}");
     assert(doc != null && doc["tool"] == "kaz-lsp" && doc["ok"] == true, "json failed");
     string out = json.stringify(doc);
     assert(str.contains(out, "\"tool\":\"kaz-lsp\""), "stringify failed");

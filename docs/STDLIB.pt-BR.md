@@ -1,4 +1,4 @@
-# Referência da Biblioteca Padrão (Stdlib v1.7.0) 📚
+# Referência da Biblioteca Padrão (Stdlib v1.7.2-stable) 📚
 
 > 📚 **Referência Unificada:** Para o livro completo de 12 capítulos cobrindo toda a Biblioteca Padrão, compilação AOT soberana, `kaz-lsp` e motor de IA `.kzm`, leia **[O Livro da Linguagem Kaz (O_LIVRO_KAZ.pt-BR.md)](O_LIVRO_KAZ.pt-BR.md)** ([English: THE_KAZ_BOOK.md](THE_KAZ_BOOK.md)).
 
@@ -161,7 +161,7 @@ Baseado em `<regex.h>` POSIX no Linux e motor Thompson NFA em C puro no Windows 
 ```kaz
 function main() {
     assert(regex.match("^[a-z]+-[0-9]+$", "kaz-170"), "regex match falhou");
-    assert(regex.find("[0-9]+", "v1.7.0") == "1", "regex find falhou");
+    assert(regex.find("[0-9]+", "v1.7.2-stable") == "1", "regex find falhou");
     assert(regex.replace("[0-9]+", "v1_2", "X") == "vX_X", "regex replace falhou");
 }
 ```
@@ -212,7 +212,7 @@ function main() {
 
 ```kaz
 function main() {
-    any doc = json.parse("{\"tool\":\"kaz-lsp\",\"ver\":\"1.7.0\",\"ok\":true}");
+    any doc = json.parse("{\"tool\":\"kaz-lsp\",\"ver\":\"1.7.2-stable\",\"ok\":true}");
     assert(doc != null && doc["tool"] == "kaz-lsp" && doc["ok"] == true, "json falhou");
     string out = json.stringify(doc);
     assert(str.contains(out, "\"tool\":\"kaz-lsp\""), "stringify falhou");
