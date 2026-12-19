@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [1.7.2-stable] - 2026-12-19
 
-### Added (`kaz_ai` Universal Engine — Zero `llama.cpp`, Zero Python, Zero CUDA)
+### Added (`kaz_ai` Universal Engine — Zero `llama.cpp`, Zero Python, Zero CUDA, Zero ROCm)
 - **Native Pure-C GGUF v2/v3 Importer (`kaz_ai import-gguf`):**
   - Parses GGUF v2/v3 headers and metadata natively in C, synthesizes `__kzm_config__`, `__kzm_tok_config__` (preserving `tokenizer.chat_template`), and `__kzm_gen_config__`, and automatically extracts `<out>.tokenizer.json` (ByteLevel BPE, SentencePiece Metaspace BPE, or Unigram with scores and `added_tokens`).
   - Streaming pure-C dequantizers for **11 GGML quantization types**: `F32`, `F16`, `BF16`, `Q4_0`, `Q4_1`, `Q5_0`, `Q5_1`, `Q8_0`, `Q4_K`, `Q5_K`, and `Q6_K` (`Q2_K`, `Q3_K`, `IQ4_*` fail cleanly as unsupported), with automatic tied `lm_head`, 3D MoE unpack, `attn_qkv` weight & 1D bias splitting, Gemma 2/3 Quad-Norm mapping, and auto-detection of `.gguf` in `kaz_ai pack` and `kaz_ai convert`.
