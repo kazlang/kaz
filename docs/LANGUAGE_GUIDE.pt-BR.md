@@ -1,8 +1,8 @@
-# Guia Oficial da Linguagem Kaz (v1.7.2-stable) 🦅
+# Guia Oficial da Linguagem Kaz (v1.7.3-stable) 🦅
 
 > 📚 **Referência Unificada:** Para o livro completo de 12 capítulos cobrindo a linguagem, biblioteca padrão, compilação AOT soberana, `kaz-lsp` e motor de IA `.kzm`, leia **[O Livro da Linguagem Kaz (O_LIVRO_KAZ.pt-BR.md)](O_LIVRO_KAZ.pt-BR.md)** ([English: THE_KAZ_BOOK.md](THE_KAZ_BOOK.md)).
 
-Bem-vindo ao guia de referência do **Kaz `1.7.2-stable`** — uma linguagem de programação de sistemas e IA estaticamente tipada e self-hosted que compila diretamente para **binários nativos x86-64 no Linux e Windows (`--target win64`)** com gerenciamento determinístico de memória Slab ARC.
+Bem-vindo ao guia de referência do **Kaz `1.7.3-stable`** — uma linguagem de programação de sistemas e IA estaticamente tipada e self-hosted que compila diretamente para **binários nativos x86-64 no Linux e Windows (`--target win64`)** com gerenciamento determinístico de memória Slab ARC.
 
 ---
 
@@ -25,11 +25,11 @@ Bem-vindo ao guia de referência do **Kaz `1.7.2-stable`** — uma linguagem de 
 
 ## 1. Visão Geral & Arquitetura
 
-O Kaz v1.7.2-stable apoia-se em quatro pilares:
+O Kaz v1.7.3-stable apoia-se em quatro pilares:
 - **Pipeline Nativo Self-Hosted:** Compilador escrito em Kaz (`compiler/*.kaz`), emitindo assembly NASM x86-64 linkado com runtimes C estáticos modulares (`libkazrt_core.a`, `libkazrt_ai.a`, `libkazrt_db.a`), sem dependência de Rust ou Cargo.
 - **Tipagem Estática Estrita:** Declarações explícitas (`tipo nome = valor;`), conversões explícitas `as`, visibilidade `pub` verificada entre módulos e `match` exaustivo em `enum`.
 - **Slab ARC Determinístico:** Slabs alinhados de 64 KiB com contagem de referências (`defer` + limpeza de escopo), zero pausas de GC e teto ativo via `heap_set_limit(bytes)`.
-- **Ecossistema Multiplataforma:** CLI completa (`kaz build`, `run`, `test`, `check`, `fmt`, `new`) e Language Server self-hosted `kaz-lsp` (`1.7.2-stable`) no Linux e Windows x64.
+- **Ecossistema Multiplataforma:** CLI completa (`kaz build`, `run`, `test`, `check`, `fmt`, `new`) e Language Server self-hosted `kaz-lsp` (`1.7.3-stable`) no Linux e Windows x64.
 
 ---
 
@@ -43,7 +43,7 @@ O Kaz v1.7.2-stable apoia-se em quatro pilares:
 */
 
 function main() {
-    println("Olá, Kaz 1.7.2-stable!");
+    println("Olá, Kaz 1.7.3-stable!");
 }
 ```
 
@@ -86,7 +86,7 @@ function main() {
 Variáveis exigem declaração explícita (`tipo nome = expr;`). Constantes usam `const` (`const NOME = expr;` ou `const tipo NOME = expr;`) e são imutáveis. Redeclarar uma variável no mesmo escopo é erro de compilação; sombrear uma variável local externa em um bloco aninhado emite um aviso semântico no compilador/LSP.
 
 ```kaz
-const string APP_VERSION = "1.7.2-stable";
+const string APP_VERSION = "1.7.3-stable";
 const int MAX_TENTATIVAS = 3;
 
 function main() {
@@ -96,7 +96,7 @@ function main() {
         int interno = atual + 10;
         assert(interno == 11, "falha de escopo de bloco");
     }
-    assert(APP_VERSION == "1.7.2-stable" && MAX_TENTATIVAS == 3, "falha de const");
+    assert(APP_VERSION == "1.7.3-stable" && MAX_TENTATIVAS == 3, "falha de const");
 }
 ```
 

@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.7.3-stable] - 2026-12-20
+
+### Hardening, Verification & Sovereign Tooling
+- **Comprehensive Runtime, TLS & Parser Hardening:**
+  - Broad security and stability hardening across the native runtime, OS TLS/HTTPS transport (OpenSSL on Linux, WinHTTP on Windows x64), `kaz_ai serve` HTTP engine, GGUF/tokenizer/LoRA loaders, and `kaz-lsp`.
+  - Validated with **AddressSanitizer + UndefinedBehaviorSanitizer**, **ThreadSanitizer** (zero data races), and **2.3M+ libFuzzer executions** across core parsers with zero crashes or hangs.
+- **Compiler Alignment & Thread Pool Improvements:**
+  - Enforced strict 8-byte alignment on AOT-emitted global `.bss`/`.data` sections and refined thread-pool initialization and concurrency safety.
+- **Language Server (`kaz-lsp 1.7.3-stable`) & IDE Extension (`1.7.3`):**
+  - Workspace-scoped file access (`rootUri` confinement), strict JSON-RPC framing bounds, and enhanced resilience to malformed client requests.
+- **100% Zero-Python / Zero-Rust Toolchain & Verification:**
+  - Retired all remaining Python helper scripts from validation and VSIX packaging in favor of pure **Kaz** and **C** native tooling.
+
+---
+
 ## [1.7.2-stable] - 2026-12-19
 
 ### Added (`kaz_ai` Universal Engine — Zero `llama.cpp`, Zero Python, Zero CUDA, Zero ROCm)

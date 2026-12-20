@@ -1,5 +1,12 @@
 # Changelog — Kaz Language Extension (VS Code & Lumina IDE)
 
+## [1.7.3] - 2026-12-20
+
+### Melhorias & Compatibilidade
+- Atualizado para a toolchain **Kaz v1.7.3-stable** (`kaz-lsp 1.7.3-stable`).
+- Aprimorado isolamento de arquivos por workspace (`rootUri`) e resiliência a mensagens JSON-RPC malformadas no servidor LSP.
+- Empacotamento VSIX migrado para utilitário nativo em Kaz puro.
+
 ## [1.7.0] - 2026-12-08
 
 ### Adicionado

@@ -1,6 +1,6 @@
 # Kaz Language Support for Lumina IDE & VS Code 🦅
 
-Extensão oficial da linguagem de programação **Kaz v1.7.2-stable** (toolchain 100% self-hosted) para **Lumina IDE** e **VS Code**.
+Extensão oficial da linguagem de programação **Kaz v1.7.3-stable** (toolchain 100% self-hosted) para **Lumina IDE** e **VS Code**.
 
 ## Recursos
 
@@ -22,7 +22,7 @@ Extensão oficial da linguagem de programação **Kaz v1.7.2-stable** (toolchain
 
 ## Instalação
 
-- **Marketplace / VSIX:** Instale `kaz-language-1.7.2.vsix` via *Extensions → Install from VSIX...* (ou `code --install-extension kaz-language-1.7.2.vsix`).
-- **Com a toolchain Kaz v1.7.2-stable:**
+- **Marketplace / VSIX:** Instale `kaz-language-1.7.3.vsix` via *Extensions → Install from VSIX...* (ou `code --install-extension kaz-language-1.7.3.vsix`).
+- **Com a toolchain Kaz v1.7.3-stable:**
   - **Linux:** `./install.sh` (instala `kaz`, `kaz_ai`, `kaz-lsp` e a extensão no Lumina IDE / VS Code).
-  - **Windows:** Execute `kaz-v1.7.2-stable-windows-x64-setup.exe` ou `.\install.ps1`.
+  - **Windows:** Execute `kaz-v1.7.3-stable-windows-x64-setup.exe` ou `.\install.ps1`.

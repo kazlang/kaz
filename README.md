@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-    <a href="https://github.com/kazlang/kaz/releases/tag/v1.7.2-stable"><img src="https://img.shields.io/badge/version-1.7.2--stable-purple.svg" alt="Version"></a>
-    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-v1.7.2--stable-informational.svg" alt="Changelog"></a>
+    <a href="https://github.com/kazlang/kaz/releases/tag/v1.7.3-stable"><img src="https://img.shields.io/badge/version-1.7.3--stable-purple.svg" alt="Version"></a>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-v1.7.3--stable-informational.svg" alt="Changelog"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-KSL--1.0%20(Proprietary)-red.svg" alt="License: KSL-1.0 (Proprietary)"></a>
     <img src="https://img.shields.io/badge/platforms-Linux%20x86__64%20%7C%20Windows%20x64-blue.svg" alt="Platforms">
     <img src="https://img.shields.io/badge/compiler-Self--Hosted%20AOT%20x86--64-brightgreen.svg" alt="Self-Hosted AOT">
@@ -30,7 +30,7 @@
 
 ---
 
-## Key Capabilities (`v1.7.2-stable`)
+## Key Capabilities (`v1.7.3-stable`)
 
 - **Self-Hosted Native x86-64 AOT Compiler (`kaz`):** Static type checking with `file:line:col` diagnostics, typed TAC/CFG optimizer, linear-scan register allocation, and native compilation for **Linux ELF64 (PIE + Full RELRO)** and **Windows PE32+ (`--target win64`)** producing stripped binaries **< 40 KB** with modular runtime linking.
 - **Deterministic Zero-GC Memory:** Thread-safe deterministic ARC backed by a 64 KiB Slab Allocator, `defer` LIFO cleanup, structured `try`/`catch`/`throw`, and configurable active heap ceilings (`heap_set_limit`).
@@ -42,7 +42,7 @@
 
 ---
 
-## Installation (`v1.7.2-stable`)
+## Installation (`v1.7.3-stable`)
 
 ### Linux (`x86_64`)
 
@@ -52,25 +52,25 @@ curl -fsSL https://raw.githubusercontent.com/kazlang/kaz/main/install.sh | bash
 ```
 
 **Option 2 — Debian / Ubuntu (`.deb`):**
-Download `kaz_1.7.2-stable_amd64.deb` from [Releases](https://github.com/kazlang/kaz/releases/tag/v1.7.2-stable) or [kazlang.xyz](https://kazlang.xyz) and run:
+Download `kaz_1.7.3-stable_amd64.deb` from [Releases](https://github.com/kazlang/kaz/releases/tag/v1.7.3-stable) or [kazlang.xyz](https://kazlang.xyz) and run:
 ```bash
-sudo dpkg -i kaz_1.7.2-stable_amd64.deb
+sudo dpkg -i kaz_1.7.3-stable_amd64.deb
 ```
 
 **Option 3 — Arch Linux (`.pkg.tar.zst`):**
 ```bash
-sudo pacman -U kaz-1.7.2-stable-x86_64.pkg.tar.zst
+sudo pacman -U kaz-1.7.3-stable-x86_64.pkg.tar.zst
 ```
 
 **Option 4 — Fedora / RHEL / openSUSE (`.rpm`):**
 ```bash
-sudo rpm -Uvh kaz-1.7.2-stable.x86_64.rpm
+sudo rpm -Uvh kaz-1.7.3-stable.x86_64.rpm
 ```
 
 **Option 5 — Portable Tarball (`.tar.gz`):**
 ```bash
-tar -xzf kaz-1.7.2-stable-linux-x86_64.tar.gz
-cd kaz-1.7.2-stable-linux-x86_64 && ./install.sh
+tar -xzf kaz-1.7.3-stable-linux-x86_64.tar.gz
+cd kaz-1.7.3-stable-linux-x86_64 && ./install.sh
 ```
 
 > **Linux build prerequisites for compiling `.kaz` programs:** `nasm`, `binutils` (`ld`), and `libsqlite3-dev` (only if using `db.*`).
@@ -78,7 +78,7 @@ cd kaz-1.7.2-stable-linux-x86_64 && ./install.sh
 ### Windows (`x64`)
 
 **Option 1 — Graphical Setup Installer (Recommended):**
-Download and run `kaz-v1.7.2-stable-windows-x64-setup.exe` from [Releases](https://github.com/kazlang/kaz/releases/tag/v1.7.2-stable) or [kazlang.xyz](https://kazlang.xyz).
+Download and run `kaz-v1.7.3-stable-windows-x64-setup.exe` from [Releases](https://github.com/kazlang/kaz/releases/tag/v1.7.3-stable) or [kazlang.xyz](https://kazlang.xyz).
 
 **Option 2 — PowerShell one-line installer (installs to `%USERPROFILE%\.kaz\`):**
 ```powershell
@@ -86,7 +86,7 @@ irm https://raw.githubusercontent.com/kazlang/kaz/main/install.ps1 | iex
 ```
 
 **Option 3 — Portable Archive (`.zip`):**
-Extract `kaz-1.7.2-stable-windows-x86_64.zip` and run `install.bat` or `.\install.ps1`.
+Extract `kaz-1.7.3-stable-windows-x86_64.zip` and run `install.bat` or `.\install.ps1`.
 
 ### Uninstalling
 
@@ -121,7 +121,7 @@ function main() {
 
     match (st) {
         Status::Ok(amount) => {
-            println("Kaz v1.7.2-stable | Total: ${amount}");
+            println("Kaz v1.7.3-stable | Total: ${amount}");
         }
         Status::Err(msg) => {
             println("Error: ${msg}");
@@ -145,7 +145,7 @@ All documentation is available in **English** and **Português (Brasil)**:
 | Resource | English | Português (Brasil) |
 | :--- | :--- | :--- |
 | **The Official Kaz Book (Markdown)** | [docs/THE_KAZ_BOOK.md](docs/THE_KAZ_BOOK.md) | [docs/O_LIVRO_KAZ.pt-BR.md](docs/O_LIVRO_KAZ.pt-BR.md) |
-| **The Official Kaz Book (PDF v1.7.2-stable)** | [The_Kaz_Programming_Language_Book_v1.7.2-stable.pdf](docs/The_Kaz_Programming_Language_Book_v1.7.2-stable.pdf) | [O_Livro_da_Linguagem_Kaz_v1.7.2-stable.pdf](docs/O_Livro_da_Linguagem_Kaz_v1.7.2-stable.pdf) |
+| **The Official Kaz Book (PDF v1.7.3-stable)** | [The_Kaz_Programming_Language_Book_v1.7.3-stable.pdf](docs/The_Kaz_Programming_Language_Book_v1.7.3-stable.pdf) | [O_Livro_da_Linguagem_Kaz_v1.7.3-stable.pdf](docs/O_Livro_da_Linguagem_Kaz_v1.7.3-stable.pdf) |
 | **Language Reference Guide** | [docs/LANGUAGE_GUIDE.md](docs/LANGUAGE_GUIDE.md) | [docs/LANGUAGE_GUIDE.pt-BR.md](docs/LANGUAGE_GUIDE.pt-BR.md) |
 | **Standard Library Reference** | [docs/STDLIB.md](docs/STDLIB.md) | [docs/STDLIB.pt-BR.md](docs/STDLIB.pt-BR.md) |
 | **VS Code / Lumina IDE Extension** | [editors/vscode/README.md](editors/vscode/README.md) | [editors/vscode/CHANGELOG.md](editors/vscode/CHANGELOG.md) |

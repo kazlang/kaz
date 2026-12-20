@@ -1,8 +1,8 @@
-# Official Kaz Language Guide (v1.7.2-stable) 🦅
+# Official Kaz Language Guide (v1.7.3-stable) 🦅
 
 > 📚 **Unified Reference:** For the complete 12-chapter book covering the language, standard library, Sovereign AOT compilers, `kaz-lsp`, and `.kzm` AI engine, read **[The Official Kaz Programming Language Book (THE_KAZ_BOOK.md)](THE_KAZ_BOOK.md)** ([Português: O_LIVRO_KAZ.pt-BR.md](O_LIVRO_KAZ.pt-BR.md)).
 
-Welcome to the reference guide for the **Kaz `1.7.2-stable`** programming language — a statically typed, self-hosted systems and AI language compiling directly to native **x86-64 binaries on Linux and Windows (`--target win64`)** with deterministic Slab ARC memory management.
+Welcome to the reference guide for the **Kaz `1.7.3-stable`** programming language — a statically typed, self-hosted systems and AI language compiling directly to native **x86-64 binaries on Linux and Windows (`--target win64`)** with deterministic Slab ARC memory management.
 
 ---
 
@@ -25,11 +25,11 @@ Welcome to the reference guide for the **Kaz `1.7.2-stable`** programming langua
 
 ## 1. Overview & Architecture
 
-Kaz v1.7.2-stable is built around four pillars:
+Kaz v1.7.3-stable is built around four pillars:
 - **Self-Hosted Native Pipeline**: Written in Kaz (`compiler/*.kaz`), generating x86-64 NASM assembly linked against modular static C runtimes (`libkazrt_core.a`, `libkazrt_ai.a`, `libkazrt_db.a`) with zero Rust or Cargo dependencies.
 - **Strict Static Typing**: Explicit declarations (`type name = value;`), explicit `as` casts, checked `pub` visibility, and exhaustive `match` over enums.
 - **Deterministic Slab ARC**: 64 KiB page-aligned slabs with reference counting (`defer` + scope cleanup), zero GC stop-the-world pauses, and configurable `heap_set_limit(bytes)`.
-- **Cross-Platform Tooling**: Complete CLI (`kaz build`, `run`, `test`, `check`, `fmt`, `new`) and self-hosted `kaz-lsp` (`1.7.2-stable`) for Linux and Windows x64.
+- **Cross-Platform Tooling**: Complete CLI (`kaz build`, `run`, `test`, `check`, `fmt`, `new`) and self-hosted `kaz-lsp` (`1.7.3-stable`) for Linux and Windows x64.
 
 ---
 
@@ -43,7 +43,7 @@ Kaz v1.7.2-stable is built around four pillars:
 */
 
 function main() {
-    println("Hello, Kaz 1.7.2-stable!");
+    println("Hello, Kaz 1.7.3-stable!");
 }
 ```
 
@@ -86,7 +86,7 @@ function main() {
 Variables require an explicit type declaration (`type name = expr;`). Compile-time constants use `const` (`const NAME = expr;` or `const type NAME = expr;`) and cannot be reassigned. Redeclaring a variable in the same scope is a compile-time error; shadowing an outer local variable in a nested block emits a compiler/LSP semantic warning.
 
 ```kaz
-const string APP_VERSION = "1.7.2-stable";
+const string APP_VERSION = "1.7.3-stable";
 const int MAX_RETRIES = 3;
 
 function main() {
@@ -96,7 +96,7 @@ function main() {
         int inner = current + 10;
         assert(inner == 11, "block scope failed");
     }
-    assert(APP_VERSION == "1.7.2-stable" && MAX_RETRIES == 3, "const check failed");
+    assert(APP_VERSION == "1.7.3-stable" && MAX_RETRIES == 3, "const check failed");
 }
 ```
 

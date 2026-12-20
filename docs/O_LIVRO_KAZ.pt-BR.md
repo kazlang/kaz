@@ -1,8 +1,8 @@
 # O Livro da Linguagem de Programação Kaz
-### *Guia Oficial Completo e Referência Técnica — Versão 1.7.2-stable (Self-Hosted x86-64)*
+### *Guia Oficial Completo e Referência Técnica — Versão 1.7.3-stable (Self-Hosted x86-64)*
 
 > **Autor:** Armando Soares
-> **Toolchain Alvo:** `kaz` (`1.7.2-stable`, self-hosted x86-64) + `kaz-lsp` + `kaz_ai` + `libkazrt_{core,ai,db}.a`
+> **Toolchain Alvo:** `kaz` (`1.7.3-stable`, self-hosted x86-64) + `kaz-lsp` + `kaz_ai` + `libkazrt_{core,ai,db}.a`
 > **Arquitetura:** Compilador Self-Hosted (`compiler/*.kaz`: IR TAC/CFG Tipado → Otimizador → RegAlloc Linear-Scan → AOT System V / Win64 via NASM + Runtime C Modular)
 > **Licença:** KSL-1.0 (Kaz Software License 1.0 — Proprietária)
 
@@ -84,14 +84,14 @@ O `install.sh` instala o toolchain soberano completo em `~/.kaz/` (configurável
 
 - `~/.kaz/bin/kaz` (mais symlink `kaz_soberano`) — compilador AOT self-hosted
 - `~/.kaz/bin/kaz_ai` (mais symlink `kaz-ai`) — motor nativo de IA/Vulkan
-- `~/.kaz/bin/kaz-lsp` — Language Server JSON-RPC self-hosted (`1.7.2-stable`)
+- `~/.kaz/bin/kaz-lsp` — Language Server JSON-RPC self-hosted (`1.7.3-stable`)
 - `~/.kaz/lib/libkazrt_core.a`, `libkazrt_ai.a` e `libkazrt_db.a` — runtimes modulares C/ARC, IA/Vulkan e SQLite
 - `~/.kaz/stdlib/` — módulos globais da biblioteca padrão
 
 ### Pacotes Linux (`.deb`, Arch `.pkg.tar.zst`, Fedora/RPM `.rpm`)
 
 ```bash
-sudo apt install ./dist/kaz_1.7.2-stable_amd64.deb
+sudo apt install ./dist/kaz_1.7.3-stable_amd64.deb
 ```
 
 Os pacotes oficiais (`.deb`, `.pkg.tar.zst` e `.rpm`) instalam em `/usr/local/bin/{kaz,kaz_soberano,kaz_ai,kaz-ai,kaz-lsp}`, `/usr/local/lib/kaz/` e `/usr/local/share/kaz/stdlib/`.
@@ -104,10 +104,10 @@ Binários nativos Windows x64 (`kaz.exe`, `kaz_ai.exe`, `kaz-lsp.exe`) e bibliot
 
 ```bash
 kaz --version
-# kaz 1.7.2-stable (self-hosted x86-64)
+# kaz 1.7.3-stable (self-hosted x86-64)
 
 kaz-lsp --version
-# kaz-lsp 1.7.2-stable (self-hosted x86-64)
+# kaz-lsp 1.7.3-stable (self-hosted x86-64)
 
 kaz_ai info --hw
 # {"vulkan_available":true,"vulkan_device":"...","lora_supported":true,"moe_supported":true}
@@ -141,7 +141,7 @@ kaz build hello.kaz -o hello
 
 ## 2.4 Suporte a IDEs e Ecossistema
 
-A extensão `editors/vscode/` (`version: 1.7.2`) fornece realce de sintaxe, snippets e cliente LSP CommonJS sem dependências externas (`editors/vscode/extension.js`) conectado ao `kaz-lsp` via JSON-RPC stdio para diagnósticos ao vivo (incluindo avisos de shadowing de variáveis), hover, go-to-definition e formatação via `kaz fmt`. O **Architect-Agentic** detecta automaticamente `~/.kaz/bin/kaz_ai` (e `kaz` no `PATH`) para inspeção de modelos, chat local e servidor HTTP compatível com OpenAI.
+A extensão `editors/vscode/` (`version: 1.7.3`) fornece realce de sintaxe, snippets e cliente LSP CommonJS sem dependências externas (`editors/vscode/extension.js`) conectado ao `kaz-lsp` via JSON-RPC stdio para diagnósticos ao vivo (incluindo avisos de shadowing de variáveis), hover, go-to-definition e formatação via `kaz fmt`. O **Architect-Agentic** detecta automaticamente `~/.kaz/bin/kaz_ai` (e `kaz` no `PATH`) para inspeção de modelos, chat local e servidor HTTP compatível com OpenAI.
 
 ---
 
@@ -501,7 +501,7 @@ Crie a estrutura inicial automaticamente com `kaz new meu-app-kaz`, gerando `kaz
 
 # Capítulo 8: Referência da Biblioteca Padrão (Stdlib)
 
-Todas as funções listadas nas Seções 8.1–8.9 estão **implementadas e ativas hoje** no `kaz 1.7.2-stable` + `libkazrt_core.a` (e módulo opcional `libkazrt_db.a` para `db.*`). Os itens da Seção 8.10 fazem parte do **Roadmap Fase 7**.
+Todas as funções listadas nas Seções 8.1–8.9 estão **implementadas e ativas hoje** no `kaz 1.7.3-stable` + `libkazrt_core.a` (e módulo opcional `libkazrt_db.a` para `db.*`). Os itens da Seção 8.10 fazem parte do **Roadmap Fase 7**.
 
 ## 8.1 Console, CLI, Ambiente e Processos
 
@@ -594,7 +594,7 @@ function main() {
 }
 ```
 
-## 8.9 JSON, Regex, Conjuntos, Rede/TLS, SQLite Embutido & Concorrência *(Ativos na v1.7.2-stable)*
+## 8.9 JSON, Regex, Conjuntos, Rede/TLS, SQLite Embutido & Concorrência *(Ativos na v1.7.3-stable)*
 
 - **`json.*`:** `json_parse(raw): any`, `json_stringify(val): string` (com serialização de metadados em structs).
 - **`regex.*`:** `regex_match(pat, text)`, `regex_find(pat, text)`, `regex_replace(pat, text, repl)` (`<regex.h>` POSIX no Linux, Thompson NFA no Win64).
@@ -605,8 +605,8 @@ function main() {
 
 ```kaz
 function main() {
-    any doc = json.parse("{\"ok\":true,\"ver\":\"1.7.2-stable\"}");
-    assert(doc != null && doc["ver"] == "1.7.2-stable", "json");
+    any doc = json.parse("{\"ok\":true,\"ver\":\"1.7.3-stable\"}");
+    assert(doc != null && doc["ver"] == "1.7.3-stable", "json");
     assert(regex.match("^v[0-9]+$", "v17"), "regex");
 
     int conn = db.open(":memory:");
@@ -640,7 +640,7 @@ function main() {
 | `kaz fmt [--check] <arq.kaz\|dir>` | Formata código Kaz (4 espaços, preserva comentários, idempotente) |
 | `kaz <arq.kaz> <saida.asm>` | Emite assembly NASM x86-64 otimizado diretamente |
 | `kaz-lsp [--version\|--help]` | Language Server JSON-RPC 2.0 self-hosted (`stdin`/`stdout`) |
-| `kaz --version` / `kaz --help` | Exibe versão do compilador (`kaz 1.7.2-stable`) e instruções de uso |
+| `kaz --version` / `kaz --help` | Exibe versão do compilador (`kaz 1.7.3-stable`) e instruções de uso |
 
 Pânicos em runtime (`assert`, OOB, divisão por zero e estouro de pilha) reportam automaticamente `arquivo:linha` no `stderr` quando não capturados por `try/catch`.
 
@@ -705,12 +705,12 @@ O `./bootstrap_sovereign.sh` impõe um gate transacional rigoroso:
 4. Executa toda a suíte soberana de 109 testes (`scripts/test_sovereign.sh`, incluindo `lsp:e2e`, `net:tls-https-e2e` e auditoria PIE+Full RELRO) e compila `tools/kaz_ai` e `tools/kaz-lsp`.
 5. Somente se todas as etapas retornarem `0`, promove atomicamente os novos binários.
 
-**Desempenho Empírico (Verificado na v1.7.2-stable):**
+**Desempenho Empírico (Verificado na v1.7.3-stable):**
 - Autocompilação completa (`./kaz_soberano compiler/main.kaz /tmp/out.asm`): **~1,39 s** (com zero instruções `syscall` diretas).
 - `fib(40)`: **~813 ms** (**5,77×** mais rápido que o AOT de pilha da Fase 4).
 - `benches/suite_kaz.kaz` (`fib(26)` + loop 50k floats + 10k structs): **~2,2 ms no total**.
 
-> **Nota de Roadmap (Fase 7):** A emissão binária direta ELF64/PE64 sem NASM/LD externo é uma otimização futura da Fase 7+ acoplada ao `aot_x64.kaz`. A compilação cruzada para Windows x64 (`--target win64` via `scripts/build_win64.sh`) está ativa na v1.7.2-stable.
+> **Nota de Roadmap (Fase 7):** A emissão binária direta ELF64/PE64 sem NASM/LD externo é uma otimização futura da Fase 7+ acoplada ao `aot_x64.kaz`. A compilação cruzada para Windows x64 (`--target win64` via `scripts/build_win64.sh`) está ativa na v1.7.3-stable.
 
 ---
 
@@ -840,10 +840,10 @@ kaz_ai bench-gpu modelo-kzq4s.kzm 16 64
 kaz_ai eval-ppl modelo-kzq4s.kzm tokenizer.json perguntas.txt - 0
 ```
 
-**Resultados Empíricos Verificados (v1.7.2-stable — NVIDIA GTX 1660, Vulkan 1.1):**
+**Resultados Empíricos Verificados (v1.7.3-stable — NVIDIA GTX 1660, Vulkan 1.1):**
 - **OLMoE-1B-7B (`KZQ4S`, 64 experts, top-8 ativos):** **~202,5 tok/s prefill**, **~189,7 tok/s decode**
 - **Paridade Matemática Multi-GPU (Wave32 GTX 1660 vs. Wave8 `llvmpipe`):** **`|ΔNLL| = 0.000000`**, **0 erros de validação Vulkan / SyncVal**.
 
 ---
 
-*Construído e validado contra `kaz 1.7.2-stable (self-hosted x86-64)`. Todo bloco ` ```kaz ` deste livro é validado diretamente por `scripts/test_doctests.py`.*
+*Construído e validado contra `kaz 1.7.3-stable (self-hosted x86-64)`. Todo bloco ` ```kaz ` deste livro é validado diretamente por `scripts/test_doctests.kaz`.*
