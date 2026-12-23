@@ -37,7 +37,7 @@ try {
         $urls = @(
             "https://github.com/kazlang/kaz/releases/download/v$KazVersion/$ZipName",
             "https://github.com/kazlang/kaz/releases/latest/download/$ZipName",
-            "https://kazlang.xyz/$ZipName"
+            "https://kazlang.xyz/downloads/$ZipName"
         )
 
         $downloaded = $false

@@ -47,7 +47,7 @@ else
     URLS=(
         "https://github.com/kazlang/kaz/releases/download/v${KAZ_VERSION}/${TARBALL_NAME}"
         "https://github.com/kazlang/kaz/releases/latest/download/${TARBALL_NAME}"
-        "https://kazlang.xyz/${TARBALL_NAME}"
+        "https://kazlang.xyz/downloads/${TARBALL_NAME}"
     )
 
     DOWNLOADED=0
