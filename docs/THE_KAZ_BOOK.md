@@ -1,8 +1,8 @@
 # The Kaz Programming Language Book
-### *The Official Comprehensive Guide & Technical Reference — Version 1.7.3-stable (Self-Hosted x86-64)*
+### *The Official Comprehensive Guide & Technical Reference — Version 1.8.0-stable (Self-Hosted x86-64)*
 
 > **Author:** Armando Soares
-> **Target Toolchain:** `kaz` (`1.7.3-stable`, self-hosted x86-64) + `kaz-lsp` + `kaz_ai` + `libkazrt_{core,ai,db}.a`
+> **Target Toolchain:** `kaz` (`1.8.0-stable`, self-hosted x86-64) + `kaz-lsp` + `kaz_ai` + `libkazrt_{core,ai,db}.a`
 > **Architecture:** Self-Hosted Compiler (`compiler/*.kaz`: Typed TAC/CFG IR → Optimizer → Linear-Scan RegAlloc → System V / Win64 AOT via NASM + Modular C Runtime)
 > **License:** KSL-1.0 (Kaz Software License 1.0 — Proprietary)
 
@@ -84,14 +84,14 @@ sudo pacman -S nasm binutils
 
 - `~/.kaz/bin/kaz` (plus `kaz_soberano` symlink) — self-hosted AOT compiler
 - `~/.kaz/bin/kaz_ai` (plus `kaz-ai` symlink) — native AI/Vulkan engine
-- `~/.kaz/bin/kaz-lsp` — self-hosted JSON-RPC Language Server (`1.7.3-stable`)
+- `~/.kaz/bin/kaz-lsp` — self-hosted JSON-RPC Language Server (`1.8.0-stable`)
 - `~/.kaz/lib/libkazrt_core.a`, `libkazrt_ai.a`, and `libkazrt_db.a` — modular C/ARC, AI/Vulkan, and SQLite runtimes
 - `~/.kaz/stdlib/` — global standard library modules
 
 ### Linux Packages (`.deb`, Arch `.pkg.tar.zst`, Fedora/RPM `.rpm`)
 
 ```bash
-sudo apt install ./dist/kaz_1.7.3-stable_amd64.deb
+sudo apt install ./dist/kaz_1.8.0-stable_amd64.deb
 ```
 
 Official packages (`.deb`, `.pkg.tar.zst`, and `.rpm`) install to `/usr/local/bin/{kaz,kaz_soberano,kaz_ai,kaz-ai,kaz-lsp}`, `/usr/local/lib/kaz/`, and `/usr/local/share/kaz/stdlib/`.
@@ -104,10 +104,10 @@ Native Windows x64 binaries (`kaz.exe`, `kaz_ai.exe`, `kaz-lsp.exe`) and static 
 
 ```bash
 kaz --version
-# kaz 1.7.3-stable (self-hosted x86-64)
+# kaz 1.8.0-stable (self-hosted x86-64)
 
 kaz-lsp --version
-# kaz-lsp 1.7.3-stable (self-hosted x86-64)
+# kaz-lsp 1.8.0-stable (self-hosted x86-64)
 
 kaz_ai info --hw
 # {"vulkan_available":true,"vulkan_device":"...","lora_supported":true,"moe_supported":true}
@@ -141,7 +141,7 @@ kaz build hello.kaz -o hello
 
 ## 2.4 IDE Support & Ecosystem Integration
 
-`editors/vscode/` (`version: 1.7.3`) provides syntax highlighting, snippets, and zero-dependency CommonJS LSP integration (`editors/vscode/extension.js`) communicating with `kaz-lsp` over stdio JSON-RPC for live diagnostics (including variable shadowing warnings), hover signatures, go-to-definition, and `kaz fmt` document formatting. **Architect-Agentic** automatically discovers `~/.kaz/bin/kaz_ai` (and `kaz` in `PATH`) for local Vulkan/AVX2 model inspection, chat, and OpenAI-compatible serving.
+`editors/vscode/` (`version: 1.8.0`) provides syntax highlighting, snippets, and zero-dependency CommonJS LSP integration (`editors/vscode/extension.js`) communicating with `kaz-lsp` over stdio JSON-RPC for live diagnostics (including variable shadowing warnings), hover signatures, go-to-definition, and `kaz fmt` document formatting. **Architect-Agentic** automatically discovers `~/.kaz/bin/kaz_ai` (and `kaz` in `PATH`) for local Vulkan/AVX2 model inspection, chat, and OpenAI-compatible serving.
 
 ---
 
@@ -364,6 +364,22 @@ function main() {
 }
 ```
 
+## 5.4 Closures & First-Class Functions (`fn(...)`)
+
+Kaz supports expression lambdas (`fn(int x): int => x + k`), block lambdas (`fn(int x): int { ... }`), and first-class function values (`fn(T): U`). Captured outer variables are stored immutably in ARC-managed closure objects (`KAZ_TAG_CLOSURE`):
+
+```kaz
+function apply_twice(fn(int): int f, int x): int {
+    return f(f(x));
+}
+
+function main() {
+    int delta = 5;
+    fn(int): int add_delta = fn(int v): int => v + delta;
+    assert(apply_twice(add_delta, 10) == 20, "closure capture");
+}
+```
+
 ---
 
 # Chapter 6: Composite & Algebraic Data Types
@@ -422,7 +438,7 @@ function main() {
 
 ## 6.3 Contiguous Dynamic Arrays (`array[T]`)
 
-Arrays store elements contiguously with deterministic ARC and Copy-on-Write (CoW) semantics on `.push()` / `.pop()` when aliased (`refcount > 1`):
+Arrays store elements contiguously with deterministic ARC, native slice syntax (`arr[start:end]`, `arr[:n]`, `arr[n:]`, also supported on `string` and via `buf_slice`), and Copy-on-Write (CoW) semantics on `.push()` / `.pop()` when aliased (`refcount > 1`):
 
 ```kaz
 function main() {
@@ -463,6 +479,33 @@ function main() {
 }
 ```
 
+## 6.5 Generics, `Option[T]`, `Result[T, E]` & `?`
+
+Generic `struct`, `enum`, `function`, and `impl` declarations are monomorphized at compile time with zero runtime overhead. The built-in prelude defines `Option[T]` (`Some`/`None`) and `Result[T, E]` (`Ok`/`Err`) with `.is_ok()`, `.is_err()`, `.is_some()`, `.is_none()`, `.unwrap_or(...)`, and the postfix `?` error-propagation operator:
+
+```kaz
+struct Pair[K, V] {
+    K first;
+    V second;
+}
+
+function parse_port(string raw): Result[int, string] {
+    int p = to_int(raw);
+    if (p <= 0) { return Result[int, string]::Err("invalid port"); }
+    return Result[int, string]::Ok(p);
+}
+
+function load_pair(string host, string port_s): Result[Pair[string, int], string] {
+    int p = parse_port(port_s)?;
+    return Result[Pair[string, int], string]::Ok(Pair[string, int] { first: host, second: p });
+}
+
+function main() {
+    Result[Pair[string, int], string] r = load_pair("127.0.0.1", "8080");
+    assert(r.is_ok(), "generic result ok");
+}
+```
+
 ---
 
 # Chapter 7: Modular Programming & Project Configuration
@@ -497,11 +540,33 @@ For bare imports (`import foo;`), the loader searches in order:
 
 Create a project scaffold automatically with `kaz new my-kaz-app`, which generates `kaz.json`, `src/main.kaz`, and `tests/test_main.kaz`. Running `kaz check`, `kaz run`, or `kaz build` inside that directory automatically resolves `"entry"` / `"main"` from `kaz.json`.
 
+### Verified Local Modules (`kmod`)
+
+Kaz uses **local, SHA-256-pinned `kmod` packages** (no open public registry). Import modules via `import "kmod:mykit" as mk;` or submodules via `import "kmod:mykit/extra" as ex;`:
+
+```json
+{
+  "name": "my-kaz-app",
+  "version": "0.1.0",
+  "entry": "src/main.kaz",
+  "mods": {
+    "mykit": { "path": "../mykit", "sha256": "<64-char-hex>" }
+  }
+}
+```
+
+Resolution order for `kmod:<name>[/<subpath>]`:
+1. `"mods"` section in the project's `kaz.json` (verifying deterministic SHA-256 before loading any `.kaz` file)
+2. `<project_root>/mods/<name>/`
+3. `$HOME/.kaz/mods/<name>/` (`%USERPROFILE%\.kaz\mods\<name>\` on Windows)
+
+Manage `kmod` packages with `kaz mod init <name>`, `kaz mod add <name> <path>`, `kaz mod list`, and `kaz mod verify`. Module names must match `[A-Za-z0-9_-]+`, and any path-traversal attempt (`..`, `\`, leading `/`) is rejected.
+
 ---
 
 # Chapter 8: Standard Library Reference
 
-Every function listed in Sections 8.1–8.9 is **implemented and active today** in `kaz 1.7.3-stable` + `libkazrt_core.a` (plus optional `libkazrt_db.a` for `db.*`). Items in Section 8.10 are part of the **Phase 7 Roadmap**.
+Every function listed in Sections 8.1–8.9 is **implemented and active today** in `kaz 1.8.0-stable` + `libkazrt_core.a` (plus optional `libkazrt_db.a` for `db.*`). Items in Section 8.10 are part of the **Phase 7 Roadmap**.
 
 ## 8.1 Console I/O, CLI, Environment & Process Control
 
@@ -509,7 +574,7 @@ Every function listed in Sections 8.1–8.9 is **implemented and active today** 
 - `read_line(): string` — reads a line from stdin (managed ARC string), plus binary-safe stdio primitives `stdin_read_line()`, `stdin_read_exact(int n)`, and `stdout_write(string s)`.
 - `assert(cond, msg)` — throws a catchable assertion error inside `try`, or exits with status `1` and stderr message.
 - `args_len(): int`, `argv(i): string`, `env_get(name): string` — command-line arguments and environment variables.
-- `sys_exec(array[string] argv): int` — safe `fork` + `execvp` (no shell injection), returning child exit status.
+- `sys_exec(array[string] argv): int` and `proc_run(array[string] argv, string stdin): map[string, any]` — safe pipe-based process execution (`fork` + `execvp` on Linux / `CreateProcessA` on Win64, zero shell injection), returning exit status or `{"rc", "stdout", "stderr"}`.
 - `sys_exit(code)`, `sys_getcwd(): string`, `sys_chdir(path): int`.
 
 ## 8.2 Type Conversions & Bit-Level Casts
@@ -546,8 +611,8 @@ function main() {
 - `fs.write(path, content)` / `file_write(path, content): int`
 - `fs.write_bytes(path, array[int] bytes)` / `file_write_bytes(...)`, `fs.append(path, content)`
 - `fs.exists(path)` / `file_exists(path): bool`, `fs.remove(path)` / `file_delete(path): int`
-- `fs.mkdir(path)`, `fs.read_dir(path): array[string]`, `fs.copy(src, dst)`, `fs.size(path)`
-- Streaming handles: `file_open(path, mode)`, `file_read_chunk(h, n)`, `file_write_chunk(h, s)`, `file_close(h)`
+- `fs.mkdir(path)`, `fs.rmdir(path)`, `fs.read_dir(path): array[string]`, `fs.copy(src, dst)`, `fs.rename(src, dst)`, `fs.is_dir(path)`, `fs.size(path)`, `fs.stat_size(path)`
+- Streaming & atomic storage handles: `file_open(path, mode)`, `file_read_chunk(h, n)`, `file_write_chunk(h, s)`, `file_pread(h, buf, off, len)`, `file_pwrite(h, buf, off, len)`, `file_sync(h)`, `file_truncate(h, size)`, `file_lock(h, excl)`, `file_unlock(h)`, `file_close(h)`
 
 ## 8.6 Cryptography & Security (`crypto.*` / `crypto_*`)
 
@@ -575,7 +640,7 @@ function main() {
 
 Raw buffers allocate heap memory guarded by a `'KAZB'` magic header and byte-length bounds check on every load/store; `buf_free` invalidates the magic header to catch use-after-free immediately:
 
-- `buf_alloc(bytes): int`, `buf_free(ptr): int`
+- `buf_alloc(bytes): int`, `buf_slice(ptr, start, end): int`, `buf_free(ptr): int`
 - `buf_load_{u8,u16_le,u32_le,i32_le,i64_le,f32_le,f64_le}(ptr, offset)`
 - `buf_store_{u8,u16_le,u32_le,i32_le,i64_le,f32_le,f64_le}(ptr, offset, val)`
 - `arena_new(cap): int`, `arena_alloc(a, size): int`, `arena_reset(a)`, `arena_free(a)`
@@ -594,7 +659,7 @@ function main() {
 }
 ```
 
-## 8.9 JSON, Regex, Sets, Networking/TLS, Embedded SQLite & Concurrency *(Active in v1.7.3-stable)*
+## 8.9 JSON, Regex, Sets, Networking/TLS, Embedded SQLite & Concurrency *(Active in v1.8.0-stable)*
 
 - **`json.*`:** `json_parse(raw): any`, `json_stringify(val): string` (with struct metadata serialization).
 - **`regex.*`:** `regex_match(pat, text)`, `regex_find(pat, text)`, `regex_replace(pat, text, repl)` (POSIX `<regex.h>` on Linux, Thompson NFA on Win64).
@@ -605,8 +670,8 @@ function main() {
 
 ```kaz
 function main() {
-    any doc = json.parse("{\"ok\":true,\"ver\":\"1.7.3-stable\"}");
-    assert(doc != null && doc["ver"] == "1.7.3-stable", "json");
+    any doc = json.parse("{\"ok\":true,\"ver\":\"1.8.0-stable\"}");
+    assert(doc != null && doc["ver"] == "1.8.0-stable", "json");
     assert(regex.match("^v[0-9]+$", "v17"), "regex");
 
     int conn = db.open(":memory:");
@@ -622,7 +687,7 @@ function main() {
 
 - Asymmetric cryptography: Ed25519 / X25519 signatures and server-side TLS listeners
 - Structured async/await runtime over non-blocking event loops
-- Expanded AI ecosystem (Vulkan batched prefill GEMM, native `lora-train`, multimodal vision encoders)
+- Expanded AI ecosystem (`lora-merge`, Multi-LoRA, `moe-prune`, native `pretrain`, multimodal vision encoders)
 
 ---
 
@@ -640,7 +705,7 @@ function main() {
 | `kaz fmt [--check] <file.kaz\|dir>` | Formats Kaz code (4-space, trivia-preserving, idempotent) |
 | `kaz <file.kaz> <out.asm>` | Emits optimized x86-64 NASM assembly directly |
 | `kaz-lsp [--version\|--help]` | Self-hosted JSON-RPC 2.0 Language Server (`stdin`/`stdout`) |
-| `kaz --version` / `kaz --help` | Prints compiler version (`kaz 1.7.3-stable`) and usage |
+| `kaz --version` / `kaz --help` | Prints compiler version (`kaz 1.8.0-stable`) and usage |
 
 Runtime panics (`assert`, OOB, division by zero, stack overflow) automatically report exact `file:line` coordinates on `stderr` when unhandled by `try/catch`.
 
@@ -705,12 +770,12 @@ Linking with `ld --gc-sections` strips every unreferenced symbol: a standard Lin
 4. Runs the entire 109-test sovereign suite (`scripts/test_sovereign.sh`, including `lsp:e2e`, `net:tls-https-e2e`, and PIE+Full RELRO checks) and compiles `tools/kaz_ai` and `tools/kaz-lsp`.
 5. Only if every check exits `0`, atomically promotes the new binaries.
 
-**Empirical Performance (v1.7.3-stable Verified):**
+**Empirical Performance (v1.8.0-stable Verified):**
 - Full self-compilation (`./kaz_soberano compiler/main.kaz /tmp/out.asm`): **~1.39 s** (zero direct `syscall` instructions).
 - `fib(40)`: **~813 ms** (**5.77×** faster than Phase 4's stack-machine AOT).
 - `benches/suite_kaz.kaz` (`fib(26)` + 50k float loop + 10k structs): **~2.2 ms total**.
 
-> **Roadmap Note (Phase 7):** Direct binary ELF64/PE64 emission without external NASM/LD is a future Phase 7+ backend optimization layered onto `aot_x64.kaz`. Windows x64 (`--target win64`) cross-compilation via `scripts/build_win64.sh` is active in v1.7.3-stable.
+> **Roadmap Note (Phase 7):** Direct binary ELF64/PE64 emission without external NASM/LD is a future Phase 7+ backend optimization layered onto `aot_x64.kaz`. Windows x64 (`--target win64`) cross-compilation via `scripts/build_win64.sh` is active in v1.8.0-stable.
 
 ---
 
@@ -785,9 +850,9 @@ Kaz's universal AI stack is built from `tools/kaz_ai.kaz` linked against `runtim
   - **30 embedded 64-byte-aligned SPIR-V shaders** with 1-submit per-token compute graph and automatic **Hybrid VRAM + CPU/RAM layer offload** (`KAZ_GPU_LAYERS`, `KAZ_VRAM_MB`).
   - Online softmax GQA, Sliding Window + Dual RoPE, Llama 3 / YaRN / LongRoPE scaling, and **DeepSeek-V2/V3 MLA** (no fixed 2048-token context ceiling).
   - Subgroup-agnostic shaders using `gl_SubgroupSize` / `gl_SubgroupID` / `gl_SubgroupInvocationID` (plus `VK_EXT_subgroup_size_control` when available), mathematically verified across **Wave32 (NVIDIA)** and **Wave8/16/64 (Intel/AMD/llvmpipe)** with `|ΔNLL| = 0.000000` and **0 Khronos SyncVal hazards**.
-- **Universal Architectures, GGUF v2/v3, FP8/MXFP4 & LoRA:** Pure-C **GGUF v2/v3 importer** (`kazrt_gguf.c`, 11 GGML types), SafeTensors `BF16`/`F16`/`F32`/`FP8`/`MXFP4` ingestion, Gemma 1/2/3 (RMSNorm +1, Quad-Norm, GeGLU, softcaps), GPT-NeoX/Pythia/StarCoder2/Falcon, Sparse MoE (up to 256 experts, softmax & sigmoid routing), Unigram/ByteFallback tokenizer, 7 chat templates, and dynamic LoRA (`lora_load`, `lora_clear`).
+- **Universal Architectures, GGUF v2/v3, FP8/MXFP4 & LoRA:** Pure-C **GGUF v2/v3 importer** (`kazrt_gguf.c`, 11 GGML types), SafeTensors `BF16`/`F16`/`F32`/`FP8`/`MXFP4` ingestion, Gemma 1/2/3 (RMSNorm +1, Quad-Norm, GeGLU, softcaps), GPT-NeoX/Pythia/StarCoder2/Falcon, Sparse MoE (up to 256 experts, softmax & sigmoid routing), Unigram/ByteFallback tokenizer, 7 chat templates, dynamic LoRA inference (`lora_load`, `lora_clear`), and native QLoRA/LoRA training (`kaz_ai lora-train` with `--save-every` / `--resume`).
 
-> **Phase 7 Roadmap:** The historical 7-phase `compiler/ai/` prototype is archived under `archive/experimental/`. Batched Prefill GEMM, native `lora-train`, `moe-prune`, and multimodal vision encoders are part of **Phase 7**.
+> **Phase 7 Roadmap:** The historical 7-phase `compiler/ai/` prototype is archived under `archive/experimental/`. `lora-merge`, Multi-LoRA, `moe-prune`, native `pretrain`, and multimodal vision encoders are part of **Phase 7**.
 
 ## 12.2 The `.kzm` Binary Format (`"KAZM"`)
 
@@ -840,10 +905,10 @@ kaz_ai bench-gpu model-kzq4s.kzm 16 64
 kaz_ai eval-ppl model-kzq4s.kzm tokenizer.json questions.txt - 0
 ```
 
-**Verified Hardware Results (v1.7.3-stable — NVIDIA GTX 1660, Vulkan 1.1):**
-- **OLMoE-1B-7B (`KZQ4S`, 64 experts, top-8 active):** **~202.5 tok/s prefill**, **~189.7 tok/s decode**
+**Verified Hardware Results (v1.8.0-stable — NVIDIA GTX 1660, Vulkan 1.1):**
+- **OLMoE-1B-7B (`KZQ4S`, 64 experts, top-8 active):** **208.7 tok/s prefill**, **194.3 tok/s decode**
 - **Cross-GPU Mathematical Parity (Wave32 GTX 1660 vs. Wave8 `llvmpipe`):** **`|ΔNLL| = 0.000000`**, **0 Vulkan validation / SyncVal errors**.
 
 ---
 
-*Built and verified against `kaz 1.7.3-stable (self-hosted x86-64)`. Every ` ```kaz ` code block in this book is validated directly by `scripts/test_doctests.kaz`.*
+*Built and verified against `kaz 1.8.0-stable (self-hosted x86-64)`. Every ` ```kaz ` code block in this book is validated directly by `scripts/test_doctests.kaz`.*

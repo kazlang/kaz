@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.8.0-stable] - 2026-12-27
+
+### Added — General-Purpose Language Milestone (Generics, Closures, `Option`/`Result`/`?`, Slices, `kmod`) & Native LoRA / Vulkan Phase 2
+- **Compile-Time Monomorphized Generics:** Full support for generic `struct Name[T, U]`, `enum Name[T]`, `function name[T](...)`, and `impl[T] Name[T]` with structural type-argument inference (including `fn(T): U`), zero runtime overhead, and recursion guards.
+- **`Option[T]`, `Result[T, E]`, `impl` on `enum` & Postfix `?` Operator:** Built-in prelude `Option[T]` (`Some`/`None`) and `Result[T, E]` (`Ok`/`Err`) with `.is_ok()`/`.is_err()`/`.is_some()`/`.is_none()`/`.unwrap_or(...)` and deterministic `?` error propagation fully integrated with `defer`, `try/catch`, and Slab ARC.
+- **First-Class Closures & Lambdas (`fn(...)`):** Expression (`fn(int x): int => ...`) and block (`fn(int x): int { ... }`) lambdas with ARC-managed immutable captures, higher-order functions, and zero-`TEXTREL` PIE + Full RELRO x86-64 codegen on Linux & Win64.
+- **Native Slices:** Safe clamped `arr[start:end]` and `str[start:end]` syntax (`[:]`, `[start:]`, `[:end]`) plus atomic `buf_slice(buf, start, end)`.
+- **Atomic Storage, Filesystem & Process Pipes:** `file_pread`, `file_pwrite`, `file_sync`, `file_truncate`, `file_lock`/`file_unlock`, `fs_rename`, `fs_is_dir`, `fs_rmdir`, `fs_stat_size`, and zero-shell `proc_run(argv, stdin) -> {"rc", "stdout", "stderr"}` on Linux and Windows x64.
+- **Official `kmod` Verified Module System:** Local SHA-256-pinned packages (`import "kmod:<name>[/<subpath>]" as alias;`), CLI management (`kaz mod init|add|list|verify`), anti path-traversal/hijack protection, transitive module resolution, and `kmod` Go to Definition in `kaz-lsp 1.8.0-stable`.
+- **Vulkan Phase 2 & Native Zero-Python LoRA Training (`kaz_ai`):**
+  - Batched Tiled Shared-Memory GEMM prefill on Vulkan (`2×` to `4.75×` speedup across all formats) + GPU Top-K Sampling + `TCP_NODELAY`.
+  - Native zero-Python `kaz_ai lora-train` (analytic backward pass, AdamW, gradient checkpointing, PEFT export) for Dense and Sparse MoE `.kzm` models.
+- **Sanitizer & Real-App Validation:** Verified on 3 standalone real-world applications outside the repository (HTTP+JSON+SQLite server, CLI file auditor, reusable `kmod` library) with **ASan + UBSan + LSan (0 leaks)** and **Wine Win64**, plus `136/136` sovereign tests and `96/96` doc-tests.
+
+---
+
 ## [1.7.3-stable] - 2026-12-20
 
 ### Hardening, Verification & Sovereign Tooling

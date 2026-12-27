@@ -1,8 +1,8 @@
-# Guia Oficial da Linguagem Kaz (v1.7.3-stable) 🦅
+# Guia Oficial da Linguagem Kaz (v1.8.0-stable) 🦅
 
 > 📚 **Referência Unificada:** Para o livro completo de 12 capítulos cobrindo a linguagem, biblioteca padrão, compilação AOT soberana, `kaz-lsp` e motor de IA `.kzm`, leia **[O Livro da Linguagem Kaz (O_LIVRO_KAZ.pt-BR.md)](O_LIVRO_KAZ.pt-BR.md)** ([English: THE_KAZ_BOOK.md](THE_KAZ_BOOK.md)).
 
-Bem-vindo ao guia de referência do **Kaz `1.7.3-stable`** — uma linguagem de programação de sistemas e IA estaticamente tipada e self-hosted que compila diretamente para **binários nativos x86-64 no Linux e Windows (`--target win64`)** com gerenciamento determinístico de memória Slab ARC.
+Bem-vindo ao guia de referência do **Kaz `1.8.0-stable`** — uma linguagem de programação de sistemas e IA estaticamente tipada e self-hosted que compila diretamente para **binários nativos x86-64 no Linux e Windows (`--target win64`)** com gerenciamento determinístico de memória Slab ARC.
 
 ---
 
@@ -20,16 +20,17 @@ Bem-vindo ao guia de referência do **Kaz `1.7.3-stable`** — uma linguagem de 
 10. [Exceções (`try`/`catch`/`throw`) e `defer`](#10-exceções-trycatchthrow-e-defer)
 11. [Sistema Modular (`import` / `pub` / `kaz.json`)](#11-sistema-modular-import--pub--kazjson)
 12. [Testes Unitários Nativos (`test`)](#12-testes-unitários-nativos-test)
+13. [Genéricos, `Option`/`Result`/`?`, Slices e Closures](#13-genéricos-optionresult-slices-e-closures)
 
 ---
 
 ## 1. Visão Geral & Arquitetura
 
-O Kaz v1.7.3-stable apoia-se em quatro pilares:
+O Kaz v1.8.0-stable apoia-se em quatro pilares:
 - **Pipeline Nativo Self-Hosted:** Compilador escrito em Kaz (`compiler/*.kaz`), emitindo assembly NASM x86-64 linkado com runtimes C estáticos modulares (`libkazrt_core.a`, `libkazrt_ai.a`, `libkazrt_db.a`), sem dependência de Rust ou Cargo.
 - **Tipagem Estática Estrita:** Declarações explícitas (`tipo nome = valor;`), conversões explícitas `as`, visibilidade `pub` verificada entre módulos e `match` exaustivo em `enum`.
 - **Slab ARC Determinístico:** Slabs alinhados de 64 KiB com contagem de referências (`defer` + limpeza de escopo), zero pausas de GC e teto ativo via `heap_set_limit(bytes)`.
-- **Ecossistema Multiplataforma:** CLI completa (`kaz build`, `run`, `test`, `check`, `fmt`, `new`) e Language Server self-hosted `kaz-lsp` (`1.7.3-stable`) no Linux e Windows x64.
+- **Ecossistema Multiplataforma:** CLI completa (`kaz build`, `run`, `test`, `check`, `fmt`, `new`) e Language Server self-hosted `kaz-lsp` (`1.8.0-stable`) no Linux e Windows x64.
 
 ---
 
@@ -43,7 +44,7 @@ O Kaz v1.7.3-stable apoia-se em quatro pilares:
 */
 
 function main() {
-    println("Olá, Kaz 1.7.3-stable!");
+    println("Olá, Kaz 1.8.0-stable!");
 }
 ```
 
@@ -86,7 +87,7 @@ function main() {
 Variáveis exigem declaração explícita (`tipo nome = expr;`). Constantes usam `const` (`const NOME = expr;` ou `const tipo NOME = expr;`) e são imutáveis. Redeclarar uma variável no mesmo escopo é erro de compilação; sombrear uma variável local externa em um bloco aninhado emite um aviso semântico no compilador/LSP.
 
 ```kaz
-const string APP_VERSION = "1.7.3-stable";
+const string APP_VERSION = "1.8.0-stable";
 const int MAX_TENTATIVAS = 3;
 
 function main() {
@@ -96,7 +97,7 @@ function main() {
         int interno = atual + 10;
         assert(interno == 11, "falha de escopo de bloco");
     }
-    assert(APP_VERSION == "1.7.3-stable" && MAX_TENTATIVAS == 3, "falha de const");
+    assert(APP_VERSION == "1.8.0-stable" && MAX_TENTATIVAS == 3, "falha de const");
 }
 ```
 
@@ -265,7 +266,7 @@ function main() {
 
 ## 11. Sistema Modular (`import` / `pub` / `kaz.json`)
 
-- Divida projetos em múltiplos arquivos com `import "caminho/mod.kaz";` ou `import "mod.kaz" as alias;`.
+- Divida projetos em múltiplos arquivos com `import "caminho/mod.kaz";`, `import "mod.kaz" as alias;` ou pacotes locais verificados por SHA-256 com `import "kmod:nome" as alias;` (`kaz mod init|add|list|verify`).
 - Símbolos (`function`, `struct`, `enum`, `const`, métodos em `impl`) são privados ao módulo por padrão; exponha-os com `pub`.
 - O manifesto na raiz do projeto usa `kaz.json`:
 
@@ -297,5 +298,49 @@ Blocos `test "..." { ... }` são construtos nativos executados com `kaz test [di
 test "aritmetica e decimal" {
     assert(2 + 2 == 4, "int falhou");
     assert(0.1m + 0.2m == 0.3m, "decimal falhou");
+}
+```
+
+---
+
+## 13. Genéricos, `Option`/`Result`/`?`, Slices e Closures
+
+O Kaz `1.8.0-stable` traz **genéricos** por monomorfização compile-time com custo zero em runtime (`struct`/`enum`/`function`/`impl`), **`Option[T]` / `Result[T, E]`** no prelude com o operador pós-fixo **`?`**, **slices** nativos (`arr[start:end]`, `str[start:end]`, `buf_slice`) e **closures** gerenciadas por ARC (`fn(T): U => ...` ou lambdas de bloco):
+
+```kaz
+struct Box[T] {
+    T value;
+}
+
+function map_ints(array[int] xs, fn(int): int f): array[int] {
+    array[int] out = [];
+    for (x in xs) { out.push(f(x)); }
+    return out;
+}
+
+function parse_pos(string s): Result[int, string] {
+    int n = to_int(s);
+    if (n <= 0) { return Result[int, string]::Err("nao positivo"); }
+    return Result[int, string]::Ok(n);
+}
+
+function sum_two(string a, string b): Result[int, string] {
+    int x = parse_pos(a)?;
+    int y = parse_pos(b)?;
+    return Result[int, string]::Ok(x + y);
+}
+
+function main() {
+    Box[string] b = Box[string] { value: "kaz-1.8.0" };
+    assert(b.value[:3] == "kaz", "slice string");
+
+    int factor = 3;
+    array[int] nums = [1, 2, 3, 4];
+    array[int] mid = nums[1:3];
+    array[int] scaled = map_ints(mid, fn(int v): int => v * factor);
+    assert(scaled.len == 2 && scaled[0] == 6 && scaled[1] == 9, "slice + closure");
+
+    Result[int, string] total = sum_two("10", "32");
+    assert(total.is_ok() && total.unwrap_or(0) == 42, "result ?");
 }
 ```

@@ -1,11 +1,19 @@
 # Changelog — Kaz Language Extension (VS Code & Lumina IDE)
 
+## [1.8.0] - 2026-12-27
+
+### Adicionado & Atualizado
+- Atualizado para a toolchain **Kaz v1.8.0-stable** (`kaz 1.8.0-stable` e `kaz-lsp 1.8.0-stable`).
+- Suporte a Go to Definition (`F12`) em pacotes **`kmod`** (`import "kmod:..." as alias;`) via `kaz-lsp 1.8.0-stable`.
+- Destaque sintático atualizado para recursos da série 1.8 (`fn`, `impl`, `pub`, `defer`, `throw`, `as`, `decimal`, `i8..u64`, `f32`, `Set`, `Option`, `Result`, `proc_run`, `file_pread`/`file_pwrite`/`file_sync`/`file_lock`, `buf_slice`, `fs_rename`/`fs_is_dir`/`fs_stat_size`).
+- Pacote VSIX construído com `zip -X -D` (compatível com **OpenVSX** e **Visual Studio Marketplace**).
+
 ## [1.7.3] - 2026-12-20
 
-### Melhorias & Compatibilidade
-- Atualizado para a toolchain **Kaz v1.7.3-stable** (`kaz-lsp 1.7.3-stable`).
-- Aprimorado isolamento de arquivos por workspace (`rootUri`) e resiliência a mensagens JSON-RPC malformadas no servidor LSP.
-- Empacotamento VSIX migrado para utilitário nativo em Kaz puro.
+### Segurança & Compatibilidade
+- Atualizado para a toolchain **Kaz v1.7.3-stable** (LSP self-hosted `kaz-lsp 1.7.3-stable`).
+- `kaz-lsp` endurecido com confinamento ao `rootUri` do workspace, rejeição de URIs inválidas (`%00`, UNC remoto), limites estritos de framing `Content-Length` e sobrevivência a payloads JSON-RPC malformados.
+- Empacotador VSIX portado para Kaz puro (`scripts/package_vsix.kaz`).
 
 ## [1.7.0] - 2026-12-08
 

@@ -96,15 +96,15 @@
             "patterns": [
                 {
                     "name": "keyword.control.kaz",
-                    "match": "\\b(if|else|for|in|while|break|continue|return|test|try|catch|match)\\b"
+                    "match": "\\b(if|else|for|in|while|break|continue|return|test|try|catch|throw|defer|match)\\b"
                 },
                 {
                     "name": "storage.type.function.kaz",
-                    "match": "\\b(function)\\b"
+                    "match": "\\b(function|fn)\\b"
                 },
                 {
                     "name": "storage.type.struct.kaz",
-                    "match": "\\b(struct)\\b"
+                    "match": "\\b(struct|impl)\\b"
                 },
                 {
                     "name": "storage.type.enum.kaz",
@@ -112,11 +112,11 @@
                 },
                 {
                     "name": "keyword.control.import.kaz",
-                    "match": "\\b(import)\\b"
+                    "match": "\\b(import|as)\\b"
                 },
                 {
                     "name": "storage.modifier.kaz",
-                    "match": "\\b(const|let)\\b"
+                    "match": "\\b(const|let|pub)\\b"
                 }
             ]
         },
@@ -124,7 +124,7 @@
             "patterns": [
                 {
                     "name": "storage.type.primitive.kaz",
-                    "match": "\\b(int|float|double|string|char|bool|bol|void|any|array|map|dict|null)\\b"
+                    "match": "\\b(int|i8|i16|i32|i64|u8|u16|u32|u64|f32|float|double|decimal|string|char|bool|bol|void|any|array|map|Set|Option|Result|dict|null)\\b"
                 },
                 {
                     "match": "\\b(array)\\s*(\\[)",
@@ -155,7 +155,7 @@
                 },
                 {
                     "name": "support.function.builtin.fs.kaz",
-                    "match": "\\b(file_read|file_write|file_append|file_exists|file_delete|file_read_bytes|file_write_bytes)\\b"
+                    "match": "\\b(file_read|file_write|file_append|file_exists|file_delete|file_read_bytes|file_write_bytes|file_open|file_close|file_read_chunk|file_write_chunk|file_pread|file_pwrite|file_sync|file_truncate|file_lock|file_unlock|buf_alloc|buf_free|buf_slice|proc_run)\\b"
                 },
                 {
                     "name": "support.function.db.kaz",
@@ -167,7 +167,7 @@
                 },
                 {
                     "name": "support.function.fs.kaz",
-                    "match": "\\b(fs_mkdir|fs_read|fs_write|fs_append|fs_exists|fs_remove|fs_read_dir|fs_copy|fs_size|fs_read_bytes|fs_write_bytes)\\b"
+                    "match": "\\b(fs_mkdir|fs_read|fs_write|fs_append|fs_exists|fs_remove|fs_read_dir|fs_copy|fs_size|fs_read_bytes|fs_write_bytes|fs_rename|fs_is_dir|fs_rmdir|fs_stat_size)\\b"
                 },
                 {
                     "name": "support.function.net.kaz",

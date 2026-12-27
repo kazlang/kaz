@@ -1,4 +1,4 @@
-# Referência da Biblioteca Padrão (Stdlib v1.7.3-stable) 📚
+# Referência da Biblioteca Padrão (Stdlib v1.8.0-stable) 📚
 
 > 📚 **Referência Unificada:** Para o livro completo de 12 capítulos cobrindo toda a Biblioteca Padrão, compilação AOT soberana, `kaz-lsp` e motor de IA `.kzm`, leia **[O Livro da Linguagem Kaz (O_LIVRO_KAZ.pt-BR.md)](O_LIVRO_KAZ.pt-BR.md)** ([English: THE_KAZ_BOOK.md](THE_KAZ_BOOK.md)).
 
@@ -121,8 +121,8 @@ function main() {
 
 ## 6. Sistema de Arquivos & Streaming (`fs.*` / `file_*`)
 
-- Arquivos inteiros e metadados: `fs_read` (`file_read`), `fs_read_bytes`, `fs_write` (`file_write`), `fs_write_bytes` (`file_write_bytes`), `fs_append`, `fs_exists` (`file_exists`), `fs_remove` (`file_delete`), `fs_mkdir`, `fs_read_dir`, `fs_copy`, `fs_size`.
-- Streaming: `file_open(path, mode)`, `file_read_chunk(handle, max_bytes)`, `file_write_chunk(handle, data)`, `file_close(handle)`.
+- Arquivos inteiros e metadados: `fs_read` (`file_read`), `fs_read_bytes`, `fs_write` (`file_write`), `fs_write_bytes` (`file_write_bytes`), `fs_append`, `fs_exists` (`file_exists`), `fs_remove` (`file_delete`), `fs_mkdir`, `fs_rmdir`, `fs_read_dir`, `fs_copy`, `fs_rename`, `fs_is_dir`, `fs_size`, `fs_stat_size`.
+- Streaming e storage atômico: `file_open(path, mode)`, `file_read_chunk(handle, max_bytes)`, `file_write_chunk(handle, data)`, `file_pread(h, buf, offset, len)`, `file_pwrite(h, buf, offset, len)`, `file_sync(h)`, `file_truncate(h, size)`, `file_lock(h, exclusive)`, `file_unlock(h)`, `file_close(handle)` (também via `fs.*`).
 
 ```kaz
 function main() {
@@ -161,7 +161,7 @@ Baseado em `<regex.h>` POSIX no Linux e motor Thompson NFA em C puro no Windows 
 ```kaz
 function main() {
     assert(regex.match("^[a-z]+-[0-9]+$", "kaz-170"), "regex match falhou");
-    assert(regex.find("[0-9]+", "v1.7.3-stable") == "1", "regex find falhou");
+    assert(regex.find("[0-9]+", "v1.8.0-stable") == "1", "regex find falhou");
     assert(regex.replace("[0-9]+", "v1_2", "X") == "vX_X", "regex replace falhou");
 }
 ```
@@ -212,7 +212,7 @@ function main() {
 
 ```kaz
 function main() {
-    any doc = json.parse("{\"tool\":\"kaz-lsp\",\"ver\":\"1.7.3-stable\",\"ok\":true}");
+    any doc = json.parse("{\"tool\":\"kaz-lsp\",\"ver\":\"1.8.0-stable\",\"ok\":true}");
     assert(doc != null && doc["tool"] == "kaz-lsp" && doc["ok"] == true, "json falhou");
     string out = json.stringify(doc);
     assert(str.contains(out, "\"tool\":\"kaz-lsp\""), "stringify falhou");
@@ -225,7 +225,7 @@ function main() {
 
 - `time_now_us()`, `time_now_ms()`, `time_now_secs()`, `sleep_ms(ms)`
 - `time_format_iso8601(ms): string`, `time_parse_iso8601(iso): int` (validação real de calendário e anos bissextos)
-- `env_get(name)`, `args_len()`, `argv(i)`, `sys_getcwd()`, `sys_chdir(p)`, `sys_exec(argv_arr)`, `sys_exit(code)`.
+- `env_get(name)`, `args_len()`, `argv(i)`, `sys_getcwd()`, `sys_chdir(p)`, `sys_exec(argv_arr)`, `proc_run(argv_arr, stdin_str): map[string, any]` (`{"rc", "stdout", "stderr"}`, zero shell), `sys_exit(code)`.
 
 ```kaz
 function main() {
@@ -259,7 +259,7 @@ function main() {
 
 ## 14. Buffers Brutos, Arenas & Motor de IA (`buf_*`, `arena_*`, `kzm_*`)
 
-- **Buffers com Tag (`buf_*`):** `buf_alloc(bytes)`, `buf_free(b)`, `buf_load_u8`, `buf_load_u16_le`, `buf_load_u32_le`, `buf_load_i32_le`, `buf_load_i64_le`, `buf_load_f32_le`, `buf_load_f64_le` e variantes `buf_store_*`.
+- **Buffers com Tag (`buf_*`):** `buf_alloc(bytes)`, `buf_slice(b, start, end)`, `buf_free(b)`, `buf_load_u8`, `buf_load_u16_le`, `buf_load_u32_le`, `buf_load_i32_le`, `buf_load_i64_le`, `buf_load_f32_le`, `buf_load_f64_le` e variantes `buf_store_*`.
 - **Arenas e Limites:** `heap_set_limit(bytes)`, `heap_used()`, `heap_checkpoint()`, `heap_rewind(cp)`, `arena_new(bytes)`, `arena_alloc(a, bytes)`, `arena_reset(a)`, `arena_free(a)`.
 - **IA / `.kzm` / Vulkan (`libkazrt_ai.a`):** `model_open`, `model_close`, `kzm_dim`, `kzm_layers`, `kzm_heads`, `kzm_vocab`, `kzm_tensor_ptr`, `cpu_forward_step`, `vk_forward_step`, `mat_vec_mul_auto`, `vec_dot_f32`, `rms_norm_f32`, `silu_mul_f32`, `attn_rope_gqa_f32`, `tokenizer_load`, `tokenizer_encode`, `tokenizer_decode`, `sample_token`, `lora_load`, `vk_init`, `vk_device_name`.
 
